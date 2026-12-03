@@ -1,5 +1,7 @@
 extends VBoxContainer
 # JUAN5 #19: Burza – index, zoznam titulov, graf, portfolio, IPO, holding/spin-off, takeover
+const StockRows = preload("res://scripts/ui/stock_rows.gd")
+
 var host
 var head: Label
 var lock: Label
@@ -203,13 +205,10 @@ func refresh() -> void:
 			parts.append("%s %.0f" % [str(StockMarket.SECTORS[sk].name), si])
 	sector_info.text = "Sektorové indexy (štart = 1000): " + " · ".join(parts) + "\nNázvy firiem sú paródie – akákoľvek podobnosť so skutočnými firmami je čistá satira."
 	var last_sec = ""
-	var rows_sorted: Array = StockMarket.listings()
-	rows_sorted.sort_custom(func(a, b): return [StockMarket.sector_of_row(a), str(a.ticker)] < [StockMarket.sector_of_row(b), str(b.ticker)])
-	for row in rows_sorted:
-		if fsec != "" and StockMarket.sector_of_row(row) != fsec:
-			continue
-		if StockMarket.sector_of_row(row) != last_sec:
-			last_sec = StockMarket.sector_of_row(row)
+	for row in StockRows.for_sector(StockMarket.listings(), fsec):
+		var row_sector = StockMarket.sector_of_row(row)
+		if row_sector != last_sec:
+			last_sec = row_sector
 			var hi = list.add_item("— %s —" % str(StockMarket.SECTORS.get(last_sec, {}).get("name", last_sec)))
 			list.set_item_disabled(hi, true)
 			list.set_item_selectable(hi, false)
