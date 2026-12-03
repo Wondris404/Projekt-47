@@ -202,6 +202,21 @@ func _share() -> void:
 				neg = true
 		worst = max(worst, abs(total - 1.0))
 	_chk("share_sums_to_one", worst < 1e-9 and not neg, str(worst))
+	# Porovnanie optimalizovanej normalizacie s povodnym vypoctom HDP po krajinach.
+	var matches_legacy = true
+	for cid in DataLoader.commodity_ids:
+		var raw_shares = {}
+		var raw_total = 0.0
+		for iso in DataLoader.country_ids:
+			var raw = max(DataLoader._raw_share(str(cid), str(iso)), 0.0)
+			raw_shares[str(iso)] = raw
+			raw_total += raw
+		var normalized = DataLoader._normalized_shares(str(cid))
+		for iso in DataLoader.country_ids:
+			var expected = 1.0 / max(float(DataLoader.country_ids.size()), 1.0) if raw_total <= 0.0 else float(raw_shares[str(iso)]) / raw_total
+			if abs(float(normalized[str(iso)]) - expected) > 1e-12:
+				matches_legacy = false
+	_chk("share_normalization_matches_legacy", matches_legacy)
 	var sh = DataLoader.supply_shares.get("shares", {})
 	var row: Dictionary = sh.get("crude_oil", {})
 	var missing = ""
