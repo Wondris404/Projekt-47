@@ -1,0 +1,43 @@
+name: Commodity share regression
+on:
+  pull_request:
+    paths:
+      - 'scripts/autoload/DataLoader.gd'
+      - 'tests/unit.gd'
+      - '.github/workflows/share-regression.yml'
+permissions:
+  contents: read
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install verified Godot 4.7.2
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl --fail --location --retry 3 --output godot.zip https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          echo "cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  godot.zip" | sha256sum --check
+          unzip -q godot.zip -d godot-bin
+          chmod +x godot-bin/Godot_v4.7.2-stable_linux.x86_64
+          echo "$RUNNER_TEMP/godot-bin" >> "$GITHUB_PATH"
+      - name: Isolate Godot user data
+        run: |
+          echo "XDG_DATA_HOME=$RUNNER_TEMP/p47-user-data" >> "$GITHUB_ENV"
+          echo "XDG_CONFIG_HOME=$RUNNER_TEMP/p47-user-config" >> "$GITHUB_ENV"
+          echo "XDG_CACHE_HOME=$RUNNER_TEMP/p47-user-cache" >> "$GITHUB_ENV"
+      - run: Godot_v4.7.2-stable_linux.x86_64 --headless --editor --path . --import
+      - name: Run existing unit suite and require share equivalence
+        shell: bash
+        run: |
+          set -o pipefail
+          bash .github/scripts/check-unit-result-test.sh
+          set +e
+          timeout 900 Godot_v4.7.2-stable_linux.x86_64 --headless --path . -- unit 2>&1 | tee "$RUNNER_TEMP/unit.log"
+          pipeline_status=("${PIPESTATUS[@]}")
+          set -e
+          if [ "${pipeline_status[1]}" -ne 0 ]; then exit "${pipeline_status[1]}"; fi
+          bash .github/scripts/check-unit-result.sh "$RUNNER_TEMP/unit.log" "${pipeline_status[0]}" tests/catalog_field_lock.txt
+          grep -q '^P47_UNIT_OK share_normalization_matches_legacy' "$RUNNER_TEMP/unit.log"
