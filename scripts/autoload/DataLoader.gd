@@ -380,8 +380,13 @@ func share(cid: String, iso: String) -> float:
 func _normalized_shares(cid: String) -> Dictionary:
 	var out = {}
 	var total = 0.0
+	# Vypocitaj HDP raz pre celu komoditu, nie pre kazdu krajinu bez explicitneho podielu.
+	var gdp_total = 0.0
 	for id in country_ids:
-		var v = max(_raw_share(cid, str(id)), 0.0)
+		gdp_total += float(countries[id].get("gdp_usd", 0.0))
+	for id in country_ids:
+		var fallback = 0.0 if gdp_total <= 0.0 else float(countries[id].get("gdp_usd", 0.0)) / gdp_total
+		var v = max(_raw_share(cid, str(id), fallback), 0.0)
 		out[str(id)] = v
 		total += v
 	if total <= 0.0:
@@ -393,16 +398,16 @@ func _normalized_shares(cid: String) -> Dictionary:
 	return out
 
 # surovy (nenormalizovany) podiel; vstup do normalizacie v share()
-func _raw_share(cid: String, iso: String) -> float:
+func _raw_share(cid: String, iso: String, fallback = null) -> float:
 	var block = supply_shares.get("shares", {})
 	if typeof(block) != TYPE_DICTIONARY:
-		return _gdp_share(iso)
+		return float(fallback) if fallback != null else _gdp_share(iso)
 	var row = block.get(cid, {})
 	if typeof(row) != TYPE_DICTIONARY or row.is_empty():
-		return _gdp_share(iso)
+		return float(fallback) if fallback != null else _gdp_share(iso)
 	if not row.has(iso):
 		# poistka etapy 0: krajina mimo riadku nema nulovu ponuku, ale podiel podla HDP (plna oprava = etapa 1)
-		return _gdp_share(iso)
+		return float(fallback) if fallback != null else _gdp_share(iso)
 	return float(row.get(iso, 0.0))
 
 func _gdp_share(iso: String) -> float:
