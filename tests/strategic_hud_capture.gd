@@ -132,6 +132,11 @@ func capture_after() -> void:
 	host._refresh_label()
 	check("tooltip_sources_and_trend",bar.cards.worth.panel.tooltip_text.contains("firemná hotovosť") and bar.cards.worth.panel.tooltip_text.contains("Zmena za 1 deň"))
 	await shot("normal_live")
+	var deck = host.map.get_node("Dunaj")
+	await click(deck.tabs[0].get_global_rect().get_center())
+	check("build_menu",deck.groups[0].visible)
+	await shot("commands")
+	deck._dismiss()
 	var hover := InputEventMouseMotion.new()
 	hover.position = bar.cards.worth.panel.get_global_rect().get_center()
 	hover.global_position = hover.position
@@ -186,7 +191,15 @@ func capture_after() -> void:
 	await frames(12)
 	viewport = host.get_viewport_rect()
 	readable = viewport.encloses(bar.get_global_rect()) and viewport.encloses(bar.resources_button.get_global_rect())
-	for card in bar.cards.values(): readable = readable and viewport.encloses(card.panel.get_global_rect())
+	# Exercise the collapsed metrics in their visible layout after resizing.
+	if bar.ledger.visible and not bar.more.visible:
+		await click(bar.ledger.get_global_rect().get_center())
+		await frames(8)
+	for card in bar.cards.values():
+		var fits: bool = card.panel.is_visible_in_tree() and viewport.encloses(card.panel.get_global_rect())
+		if not fits: print("METRIC ",card.panel.name,card.panel.get_global_rect(),viewport)
+		readable = readable and fits
+	if bar.ledger.button_pressed: await click(bar.ledger.get_global_rect().get_center())
 	check("small_150_bar_fits",readable)
 	check("small_150_panel_fits",viewport.encloses(drawer.get_global_rect()) and drawer.row_controls.coal.grid.columns==3 and viewport.encloses(drawer.pin.get_global_rect()))
 	await shot("small_150_panel")

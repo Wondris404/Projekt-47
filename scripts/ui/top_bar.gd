@@ -1,5 +1,6 @@
 extends VBoxContainer
 
+const Metal = preload("res://scripts/ui/instrument.gd")
 signal pause_pressed
 signal speed_pressed(index: int)
 signal day_pressed
@@ -39,7 +40,7 @@ func _ready() -> void:
 	first.add_theme_constant_override("separation",2)
 	add_child(first)
 	for p in [economy,region,clock_shell,more]:
-		p.add_theme_stylebox_override("panel",Chrome.metal("shell"))
+		p.add_theme_stylebox_override("panel",Metal.plate("frame"))
 		p.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	first.add_child(economy)
 	finance = HBoxContainer.new()
@@ -58,21 +59,24 @@ func _ready() -> void:
 	first.add_child(region)
 	first.move_child(region,0)
 	var place := HBoxContainer.new()
+	var banner := VBoxContainer.new()
+	banner.add_theme_constant_override("separation",0)
+	place.add_child(banner)
 	place.add_theme_constant_override("separation",10)
 	region.add_child(place)
 	standard.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	standard.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	standard.custom_minimum_size = Vector2(78,48)
+	standard.custom_minimum_size = Vector2(84,60)
 	standard.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	place.add_child(standard)
+	banner.add_child(standard)
 	country_name.add_theme_font_override("font",preload("res://scripts/ui/atlas_style.gd").country_font())
-	country_name.add_theme_font_size_override("font_size",19)
+	country_name.add_theme_font_size_override("font_size",12)
 	country_name.add_theme_color_override("font_color",Color("ffebbf"))
-	country_name.custom_minimum_size.x = 128
+	country_name.custom_minimum_size.x = 84
 	country_name.clip_text = true
 	country_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	country_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	place.add_child(country_name)
+	banner.add_child(country_name)
 	place.add_child(energy_slot)
 	var right_space := first.add_spacer(false)
 	right_space.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -94,6 +98,7 @@ func _ready() -> void:
 	date_row.alignment = BoxContainer.ALIGNMENT_END
 	date_row.add_theme_constant_override("separation",10)
 	clock_box.add_child(date_row)
+	clock_box.add_theme_constant_override("separation",1)
 	date_row.add_child(Chrome.badge(Chrome.mark("clock"),Color("283435"),22))
 	date_label = Label.new()
 	date_label.text = "01.01.2024"
@@ -122,19 +127,20 @@ func _ready() -> void:
 	day_button.text = "+1 deň"
 	day_button.tooltip_text = "Uzavrieť jeden herný deň"
 	Chrome.button(day_button)
-	Chrome.quiet(day_button)
+	Metal.key(day_button)
 	day_button.pressed.connect(func(): day_pressed.emit(); sync_clock())
 	controls.add_child(day_button)
+	for control in controls.get_children(): Metal.key(control)
 	resources_button = preload("res://scripts/ui/hud_button.gd").new()
 	resources_button.text = ""
 	resources_button.icon = Chrome.art("energy")
 	resources_button.expand_icon = true
 	resources_button.add_theme_constant_override("icon_max_width",30)
-	resources_button.custom_minimum_size = Vector2(44,40)
+	resources_button.custom_minimum_size = Vector2(38,40)
 	resources_button.toggle_mode = true
 	resources_button.tooltip_text = "Suroviny a energia · Výroba, spotreba, sklady a elektrická bilancia tvojich firiem"
 	Chrome.button(resources_button)
-	Chrome.quiet(resources_button)
+	Metal.key(resources_button)
 	resources_button.pressed.connect(func(): resources_pressed.emit())
 	energy_slot.add_child(resources_button)
 	credit_label = Label.new() # Kept for existing integrations; title is in the window caption.
@@ -165,11 +171,13 @@ func _metric(parent: Container, spec: Array, width: int) -> void:
 	var panel := preload("res://scripts/ui/hud_metric.gd").new()
 	panel.name = "Metric_"+spec[0]
 	var well := StyleBoxFlat.new()
-	well.bg_color = Color.TRANSPARENT
+	well.bg_color = Color("17191b")
+	well.border_width_right = 1
+	well.border_color = Color("605746")
 	well.content_margin_left = 5
 	well.content_margin_right = 5
 	panel.add_theme_stylebox_override("panel",well)
-	panel.custom_minimum_size = Vector2(width,44)
+	panel.custom_minimum_size = Vector2(width,29)
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	parent.add_child(panel)
@@ -183,7 +191,7 @@ func _metric(parent: Container, spec: Array, width: int) -> void:
 	stamp.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	stamp.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	stamp.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	stamp.custom_minimum_size = Vector2(24,24)
+	stamp.custom_minimum_size = Vector2(21,21)
 	stamp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(stamp)
 	var texts := VBoxContainer.new()
@@ -213,17 +221,17 @@ func _metric(parent: Container, spec: Array, width: int) -> void:
 	arrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	value.add_child(arrow)
-	arrow.position = Vector2(-14,14)
+	arrow.position = Vector2(-12,10)
 	cards[spec[0]] = {"panel":panel,"value":value,"arrow":arrow,"money":spec[3],"title":spec[1]}
 
 func _layout() -> void:
 	if first == null: return
-	country_name.visible = false
+	country_name.visible = size.x>=1240
 	region.tooltip_text = country_name.text
 	standard.visible = size.x>=820
 	first.vertical = size.x<730
 	for key in ["cash","debt","worth"]:
-		cards[key].panel.get_child(0).get_child(0).visible = size.x>=1020
+		cards[key].panel.get_child(0).get_child(0).visible = size.x>=900
 	region.visible = true
 	var wide := size.x >= 1240
 	ledger.visible = not wide
@@ -233,7 +241,7 @@ func _layout() -> void:
 	elif not wide and more.get_parent() == first:
 		more.reparent(self,false)
 	more.visible = wide or ledger.button_pressed
-	status.custom_minimum_size.x = 487 if wide else minf(330,maxf(120,size.x-28))
+	status.custom_minimum_size.x = 483 if wide else minf(330,maxf(120,size.x-28))
 	clock_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL if first.vertical else Control.SIZE_SHRINK_END
 
 func _on_day(_day: int) -> void:
@@ -250,6 +258,7 @@ func refresh() -> void:
 		standard.texture = load(path) if ResourceLoader.exists(path) else null
 		standard.tooltip_text = str(GameState.world.get(iso,{}).get("name_sk",iso))
 		country_name.text = standard.tooltip_text
+		region.tooltip_text = standard.tooltip_text
 		country_name.tooltip_text = standard.tooltip_text
 	trends.sample(Data.values(),GameState.day_index,GameState.state_revision)
 	for key in cards:

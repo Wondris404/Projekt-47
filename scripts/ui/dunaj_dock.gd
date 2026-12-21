@@ -1,5 +1,6 @@
 extends Control
 # All entries are the original game buttons, including their signals and toggle states.
+const Metal = preload("res://scripts/ui/instrument.gd")
 const DeckSkin = preload("res://scripts/ui/strategic_skin.gd")
 var dock := HBoxContainer.new()
 var groups: Array[Control] = []
@@ -18,7 +19,7 @@ func install(panel: Button, exchange: Button, portfolio: Button, news: Button, s
 	pipe = builds[1]
 	var base := PanelContainer.new()
 	base.name = "CommandDeck"
-	base.add_theme_stylebox_override("panel",DeckSkin.metal("shell"))
+	base.add_theme_stylebox_override("panel",Metal.plate("frame"))
 	add_child(base)
 	base.add_child(dock)
 	dock.add_theme_constant_override("separation",1)
@@ -35,11 +36,15 @@ func install(panel: Button, exchange: Button, portfolio: Button, news: Button, s
 func _entry(b: Button, art: String, caption: String) -> void:
 	if b.get_parent(): b.get_parent().remove_child(b)
 	DeckSkin.button(b)
-	if art != "build": DeckSkin.quiet(b)
+	Metal.key(b)
 	b.icon = DeckSkin.art(art)
+	b.add_theme_color_override("icon_normal_color",Color("f2deb8"))
+	b.add_theme_color_override("icon_hover_color",Color.WHITE)
+	b.add_theme_color_override("icon_pressed_color",Color("ffcd76"))
 	b.expand_icon = true
 	b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+	b.vertical_icon_alignment = VERTICAL_ALIGNMENT_CENTER
+	b.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.add_theme_constant_override("icon_max_width",42)
 	b.add_theme_constant_override("v_separation",0)
 	b.text = caption
@@ -58,14 +63,14 @@ func _group(art: String, caption: String, buttons: Array) -> void:
 	var tray := PanelContainer.new()
 	var index := groups.size()
 	groups.append(tray)
-	tray.add_theme_stylebox_override("panel",DeckSkin.metal("shell"))
+	tray.add_theme_stylebox_override("panel",Metal.plate("frame"))
 	add_child(tray)
 	var list := VBoxContainer.new()
 	list.add_theme_constant_override("separation",2)
 	tray.add_child(list)
 	for b in buttons:
 		b.reparent(list,false)
-		DeckSkin.quiet(b)
+		Metal.key(b)
 		b.custom_minimum_size = Vector2(200,36)
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		if b.text.is_empty() and b.name != "MapStyleToggle": b.text = "Priblížiť / oddialiť"
@@ -100,17 +105,20 @@ func _input(event: InputEvent) -> void:
 
 func _fit() -> void:
 	var base := get_node("CommandDeck") as PanelContainer
-	var small := size.x < 768
+	var small := size.x < 1020
 	for b in entries:
 		if small and b.text != "":
+			b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			b.set_meta("caption",b.text)
 			b.text = ""
-		if not small and b.text == "": b.text = str(b.get_meta("caption",""))
-		b.custom_minimum_size = Vector2(clampf((size.x-26)/7,31,60) if small else 98,48 if small else 72)
-		b.add_theme_constant_override("icon_max_width",28 if small else 42)
+		if not small and b.text == "":
+			b.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
+			b.text = str(b.get_meta("caption",""))
+		b.custom_minimum_size = Vector2(clampf((size.x-26)/7,31,60) if small else (113 if b.text in ["Výstavba","Portfólio","Podniky"] else 91),39)
+		b.add_theme_constant_override("icon_max_width",28 if small else 30)
 	base.size = base.get_combined_minimum_size()
-	base.position = Vector2(round((size.x-base.size.x)/2),size.y-base.size.y-12)
+	base.position = Vector2(round((size.x-base.size.x)/2),size.y-base.size.y-12) if size.x<1240 else Vector2(158,45)
 	if active >= 0:
 		var g := groups[active]
 		g.size = g.get_combined_minimum_size()
-		g.position = Vector2(clampf(base.position.x + (entries.find(tabs[active])+.5)*base.size.x/7-g.size.x/2,0,maxf(0,size.x-g.size.x)),base.position.y-g.size.y-6)
+		g.position = Vector2(clampf(base.position.x + (entries.find(tabs[active])+.5)*base.size.x/7-g.size.x/2,0,maxf(0,size.x-g.size.x)),base.position.y-g.size.y-6 if size.x<1240 else base.position.y+base.size.y+2)
