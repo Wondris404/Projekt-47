@@ -138,7 +138,9 @@ func _probe() -> int:
 			while sx <= max_p.x and not found_notch:
 				var sy = min_p.y
 				while sy <= max_p.y and not found_notch:
-					if map.region_at_world(Vector2(sx, sy)) == "":
+					# borders50 meets the neighbours, so the old "no country" gap is gone.
+					# A cell that is not Slovakia still proves the outline is not a filled box.
+					if map.region_at_world(Vector2(sx, sy)) != "SK":
 						found_notch = true
 					sy += 1.0
 				sx += 1.0

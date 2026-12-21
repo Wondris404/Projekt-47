@@ -1,22 +1,24 @@
-# CREDITS
+# Projekt-47 · Atlas 3D
 
-## Fáza F
+Pôvodná hra – Wondris404. Modely stavieb a techniky, pôvodný betónový bunker, nové rendery a povrchy vytvorila Astra v Blenderi pre tento projekt. Ide o samostatnú úpravu modelov verzie cd4aa08. Názvy starších priečinkov a súborov ostali pre kompatibilitu. V tejto verzii sa používajú nové GLB lodí, lietadiel, bunkra, mesta a priemyselnej haly. Staršie zdroje a autorské údaje sú zaznamenané v PREDCHADZAJUCE-ZDROJE.md.
 
-Nové sprity budov (`ai_services`, `crude_oil`, `fuel`, `weapons`, `offshore_oil_rig`, `offshore_gas_rig`, `fpso`) a jednotiek lodí okrem PSV/AHTS sú zástupné pixel-art tvary projektu.
+Postava je úprava Animated Zombie Pack od Quaternius (CC0 1.0, https://quaternius.com/packs/animatedzombie.html). Zachovaná kostra a šesť animácií. Nové sú materiály, prilba, reflexné prvky a výbava.
 
-## Halloween DLC
+Kartografia – Natural Earth a údaje hry Projekt-47. Výšky – Mapzen Terrain Tiles, Terrarium z4, z8 a z12. Global GMTED2010 and SRTM terrain data courtesy of the U.S. Geological Survey. Úplná atribúcia jednotlivých zdrojov je v terrain-attribution.md (https://github.com/tilezen/joerd/blob/master/docs/attribution.md). Reliéf je vizuálne zvýraznený.
+## Lokálna verzia Atlasu a rozhrania
+Projekt-47, Wondris404. Astra vytvorila pre tento projekt šesť snímok modelov letiska a jadrovej elektrárne z vlastnej procedurálnej geometrie, sadu vektorových značiek, farebnú paletu krajín a úpravy rozhrania. Geografický podklad, pôvodné logo, písma a ostatné zdroje zostávajú v pôvodnom režime použitia.
 
-- **Animated Zombie Pack** – Quaternius – CC0 1.0 (https://quaternius.com/packs/animatedzombie.html). `assets/models/zombies/zombie.glb` je prevod z `Zombie.blend` (s animáciami Idle/Walk/Run/Attack/Bite/Crawl) cez Blender 4.2 (`tools/render_dlc_models.py`). `zombie_sprite.png` je z neho vyrenderovaný sprite pre mapu.
-- **Helicopter** – kazuma – CC0 1.0 (https://poly.pizza/m/EQJ2MECUbx). `assets/models/aircraft/heli.glb`, sprite `heli_sprite.png`.
-- **Jet** – Poly by Google – CC-BY 3.0 (https://poly.pizza/m/dukcCKsLDrS). `assets/models/aircraft/fighter.glb`, sprite `fighter_sprite.png`. Licencia vyžaduje uvedenie autora: „Jet“ by Poly by Google, via Poly Pizza.
+## Štáb – herné rozhranie
+Vlajky pochádzajú zo súboru flag-icons od Lipisa (MIT, https://github.com/lipis/flag-icons). Licencia je priložená v assets/ui/metal/LICENSE.txt. Astra pripravila povrchy panelov, úpravu vlajok a medailóny s pôvodnými symbolmi Projektu-47.
 
-Staré `*_placeholder.png` ostávajú v repe ako záloha, hra ich už nepoužíva.
+## Dunaj
 
-## Bunker (Halloween DLC)
+Pôvodné ikony a povrchy v assets/ui/dunaj vytvorila Astra pre Projekt-47. Súčasťou balíka nie sú grafické prvky z referenčných hier.
 
-- **Star Wars Endor Bunker** – aclarke064 – CC BY-NC-SA 4.0 – https://sketchfab.com/3d-models/star-wars-endor-bunker-1c54abb1c6824f26a0a087d2bd7a635a – nekomerčné použitie. `assets/models/bunker/bunker.glb` je prevod (predok na -Z, spodok na Y = 0, textúry 1024 px). Licencia je v `assets/models/bunker/LICENSE.txt`.
+Projekt 47 – HD hranice
+Obrysy mapy a kliknutia na územia používajú spoločné polygóny zo súboru data/atlas/borders50.json. Zoznam krajín aj ekonomické dáta ostali pôvodné. Hranice sú zjednodušené pre hernú mierku, bez katastrálnej presnosti. Malé ostrovy sú redukované. Prekreslenie geografických obrysov môže ovplyvniť výber krajiny pri hranici a pobreží v porovnaní s pôvodnou verziou.
 
-## Lode
-
-- **Boat Tug** (`boat-tug-a`) – Kenney – CC0 1.0 – https://kenney.nl/assets/watercraft-kit. Súbor `assets/models/ships/psv.glb` je prevod tohto modelu (predok na osi -Z, trup na Y = 0, textúra 512×512 vložená). `assets/sprites/ships/psv.png` je pohľad zhora. Používajú ho `psv` a `ahts`.
-- **Kenney Watercraft Kit** – Kenney – CC0 1.0 – https://kenney.nl/assets/watercraft-kit. Zapojené trupy: `carrier.glb` (carrier), `landing.glb` (lhd, lpd, lst, hospital), `destroyer.glb` (destroyer, cruiser), `frigate.glb` (frigate, corvette), `patrol.glb` (patrol, missile, sweeper, minelayer), `tanker.glb` (ropné tankery a oiler), `lng.glb` (lng, lpg). Cargo, bulk, general a ponorky ostávajú na fallback sprite.
+Zdroj zemepisných obrysov – Natural Earth, Admin 0 Countries 1:50m, public domain.
+https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_50m_admin_0_countries.geojson
+Výškové dáta ostali pôvodné. Textúra sveta 8192 × 4096 a Karpát 5120 × 5120 má dvojnásobný rozmer v oboch osiach. Hranice sa v Godote kreslia vo veľkosti podľa aktuálneho priblíženia.
+V Godote 4.7 otvor project.godot a po importe spusti hru. Zvoľ Mapa → 3D skúška. Na začiatku môže editor pri importe HD textúr vyžadovať viac pamäte.

@@ -76,17 +76,24 @@ func _regions(iso: String) -> Array:
 	return []
 
 func _outline(iso: String) -> PackedVector2Array:
-	var arr: Array = DataLoader.map.get("countries", [])
-	for c in arr:
-		if str(c.get("iso2", "")) != iso:
-			continue
-		for ring in c.get("polys", []):
-			var pk = PackedVector2Array()
-			for p in ring:
-				if typeof(p) == TYPE_ARRAY and p.size() >= 2:
-					pk.append(Vector2(float(p[0]), float(p[1])))
-			if pk.size() >= 3:
-				return pk
+	# Same rings the atlas draws. map.json is only the coarse fallback.
+	var rings: Array = []
+	if FileAccess.file_exists("res://data/atlas/borders50.json"):
+		var outlines = JSON.parse_string(FileAccess.get_file_as_string("res://data/atlas/borders50.json"))
+		if typeof(outlines) == TYPE_DICTIONARY:
+			rings = outlines.get(iso, [])
+	if rings.is_empty():
+		for c in DataLoader.map.get("countries", []):
+			if str(c.get("iso2", "")) == iso:
+				rings = c.get("polys", [])
+				break
+	for ring in rings:
+		var pk = PackedVector2Array()
+		for p in ring:
+			if typeof(p) == TYPE_ARRAY and p.size() >= 2:
+				pk.append(Vector2(float(p[0]), float(p[1])))
+		if pk.size() >= 3:
+			return pk
 	return PackedVector2Array()
 
 func _draw() -> void:

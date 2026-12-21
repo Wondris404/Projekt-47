@@ -7,6 +7,8 @@ signal resources_pressed
 const Chrome = preload("res://scripts/ui/strategic_skin.gd")
 const Data = preload("res://scripts/ui/strategic_hud_data.gd")
 const METRICS := [["cash","Peniaze","money",true],["debt","Dlh","debt",true],["worth","Majetok","money",true],["employees","Ľudia","employees",false],["influence","Vplyv","influence",false],["popularity","Popularita","popularity",false],["security","Bezpečnosť","res://assets/icons/pmc_unit.png",false],["firms","Firmy","res://assets/icons/hq.png",false],["states","Štáty","states",false]]
+var standard := TextureRect.new()
+var displayed_iso := ""
 var date_label: Label
 var cash_label: Label
 var debt_label: Label
@@ -17,31 +19,82 @@ var resources_button: Button
 var cards: Dictionary = {}
 var trends = Data.new()
 var first: BoxContainer
-var finance: HFlowContainer
+var finance: HBoxContainer
+var country_name := Label.new()
+var region := PanelContainer.new()
+var more := PanelContainer.new()
+var ledger := Button.new()
+var status := HFlowContainer.new()
+var clock_shell := PanelContainer.new()
+var economy := PanelContainer.new()
+var energy_slot := HBoxContainer.new()
 var clock_box: VBoxContainer
 var clock_status: Label
 
 func _ready() -> void:
-	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	add_theme_constant_override("separation",4)
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	first = BoxContainer.new()
-	first.add_theme_constant_override("separation",8)
+	first.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	first.add_theme_constant_override("separation",2)
 	add_child(first)
-	finance = HFlowContainer.new()
-	finance.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	finance.add_theme_constant_override("h_separation",4)
-	finance.add_theme_constant_override("v_separation",4)
-	first.add_child(finance)
-	for spec in METRICS.slice(0,2): _metric(finance,spec,154)
+	for p in [economy,region,clock_shell,more]:
+		p.add_theme_stylebox_override("panel",Chrome.metal("shell"))
+		p.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	first.add_child(economy)
+	finance = HBoxContainer.new()
+	economy.add_child(finance)
+	finance.add_theme_constant_override("separation",2)
+	for spec in METRICS.slice(0,3): _metric(finance,spec,100)
+	ledger.name = "Overview"
+	ledger.text = "Prehľad"
+	ledger.toggle_mode = true
+	ledger.tooltip_text = "Ľudia, vplyv, popularita, bezpečnosť, firmy a štáty"
+	Chrome.button(ledger)
+	Chrome.quiet(ledger)
+	finance.add_child(ledger)
+	var left_space := first.add_spacer(false)
+	left_space.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	first.add_child(region)
+	first.move_child(region,0)
+	var place := HBoxContainer.new()
+	place.add_theme_constant_override("separation",10)
+	region.add_child(place)
+	standard.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	standard.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	standard.custom_minimum_size = Vector2(78,48)
+	standard.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	place.add_child(standard)
+	country_name.add_theme_font_override("font",preload("res://scripts/ui/atlas_style.gd").country_font())
+	country_name.add_theme_font_size_override("font_size",19)
+	country_name.add_theme_color_override("font_color",Color("ffebbf"))
+	country_name.custom_minimum_size.x = 128
+	country_name.clip_text = true
+	country_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	country_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	place.add_child(country_name)
+	place.add_child(energy_slot)
+	var right_space := first.add_spacer(false)
+	right_space.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	first.add_child(clock_shell)
+	add_child(more)
+	more.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	more.add_child(status)
+	status.custom_minimum_size.x = 330
+	status.add_theme_constant_override("h_separation",3)
+	for spec in METRICS.slice(3): _metric(status,spec,76)
+	more.hide()
+	ledger.toggled.connect(func(on): more.visible = on)
 	cash_label = cards.cash.value
 	debt_label = cards.debt.value
 	clock_box = VBoxContainer.new()
 	clock_box.size_flags_horizontal = Control.SIZE_SHRINK_END
-	first.add_child(clock_box)
+	clock_shell.add_child(clock_box)
 	var date_row := HBoxContainer.new()
 	date_row.alignment = BoxContainer.ALIGNMENT_END
+	date_row.add_theme_constant_override("separation",10)
 	clock_box.add_child(date_row)
-	date_row.add_child(Chrome.badge(Chrome.icon("clock"),Color("283435"),22))
+	date_row.add_child(Chrome.badge(Chrome.mark("clock"),Color("283435"),22))
 	date_label = Label.new()
 	date_label.text = "01.01.2024"
 	date_label.add_theme_font_size_override("font_size",15)
@@ -69,24 +122,21 @@ func _ready() -> void:
 	day_button.text = "+1 deň"
 	day_button.tooltip_text = "Uzavrieť jeden herný deň"
 	Chrome.button(day_button)
+	Chrome.quiet(day_button)
 	day_button.pressed.connect(func(): day_pressed.emit(); sync_clock())
 	controls.add_child(day_button)
-	var other := HFlowContainer.new()
-	other.add_theme_constant_override("h_separation",4)
-	other.add_theme_constant_override("v_separation",4)
-	add_child(other)
-	for spec in METRICS.slice(2): _metric(other,spec,132 if spec[0]=="worth" else 94)
 	resources_button = preload("res://scripts/ui/hud_button.gd").new()
-	resources_button.text = "Suroviny a energia"
-	resources_button.icon = preload("res://scripts/ui/goods_icons.gd").icon("electricity")
+	resources_button.text = ""
+	resources_button.icon = Chrome.art("energy")
 	resources_button.expand_icon = true
-	resources_button.add_theme_constant_override("icon_max_width",22)
-	resources_button.custom_minimum_size = Vector2(162,48)
+	resources_button.add_theme_constant_override("icon_max_width",30)
+	resources_button.custom_minimum_size = Vector2(44,40)
 	resources_button.toggle_mode = true
-	resources_button.tooltip_text = "Výroba, spotreba, sklady a elektrická bilancia tvojich firiem"
+	resources_button.tooltip_text = "Suroviny a energia · Výroba, spotreba, sklady a elektrická bilancia tvojich firiem"
 	Chrome.button(resources_button)
+	Chrome.quiet(resources_button)
 	resources_button.pressed.connect(func(): resources_pressed.emit())
-	other.add_child(resources_button)
+	energy_slot.add_child(resources_button)
 	credit_label = Label.new() # Kept for existing integrations; title is in the window caption.
 	credit_label.visible = false
 	add_child(credit_label)
@@ -96,53 +146,94 @@ func _ready() -> void:
 
 func _clock_button(parent: Container, icon_id: String, tip: String) -> Button:
 	var b := preload("res://scripts/ui/hud_button.gd").new()
-	b.icon = Chrome.icon(icon_id)
+	if icon_id=="pause":
+		b.icon = Chrome.mark("pause")
+		b.add_theme_color_override("icon_pressed_color",Color.WHITE)
+		b.add_theme_color_override("icon_hover_pressed_color",Color.WHITE)
+	else:
+		b.text = icon_id.trim_prefix("speed_").replace("x","×")
 	b.expand_icon = true
 	b.add_theme_constant_override("icon_max_width",24)
-	b.custom_minimum_size = Vector2(34,32)
+	b.custom_minimum_size = Vector2(39,29)
 	b.tooltip_text = tip
 	Chrome.button(b)
+	Chrome.quiet(b)
 	parent.add_child(b)
 	return b
 
 func _metric(parent: Container, spec: Array, width: int) -> void:
 	var panel := preload("res://scripts/ui/hud_metric.gd").new()
 	panel.name = "Metric_"+spec[0]
-	panel.add_theme_stylebox_override("panel",Chrome.frame())
-	panel.custom_minimum_size = Vector2(width,48)
+	var well := StyleBoxFlat.new()
+	well.bg_color = Color.TRANSPARENT
+	well.content_margin_left = 5
+	well.content_margin_right = 5
+	panel.add_theme_stylebox_override("panel",well)
+	panel.custom_minimum_size = Vector2(width,44)
+	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	parent.add_child(panel)
 	var row := HBoxContainer.new()
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_theme_constant_override("separation",5)
+	row.add_theme_constant_override("separation",3)
 	panel.add_child(row)
-	var texture: Texture2D = preload("res://scripts/ui/tex_util.gd").load_tex(spec[2]) if str(spec[2]).begins_with("res://") else Chrome.icon(spec[2])
-	row.add_child(Chrome.badge(texture,Color("2b3233"),28))
+	var texture: Texture2D = Chrome.art("coin") if spec[0]=="cash" else Chrome.icon("../metal/m_"+str(spec[0]))
+	var stamp := TextureRect.new()
+	stamp.texture = texture
+	stamp.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	stamp.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	stamp.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	stamp.custom_minimum_size = Vector2(24,24)
+	stamp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(stamp)
 	var texts := VBoxContainer.new()
+	texts.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	texts.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	texts.add_theme_constant_override("separation",0)
 	row.add_child(texts)
 	var title := Label.new()
-	title.text = spec[1]
+	title.text = str(spec[1]).to_upper()
 	title.add_theme_font_size_override("font_size",10)
 	title.add_theme_color_override("font_color",Chrome.MUTED)
 	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	texts.add_child(title)
+	title.visible = false
 	var value := Label.new()
 	value.text = "—"
-	value.add_theme_font_size_override("font_size",16 if spec[0] in ["cash","debt"] else 13)
+	value.add_theme_font_size_override("font_size",14 if parent == finance else 12)
+	value.clip_text = parent == status
+	if parent == status: value.custom_minimum_size.x = 39
 	value.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	texts.add_child(value)
-	var arrow := Label.new()
-	arrow.text = "·"
-	arrow.add_theme_font_size_override("font_size",12)
+	var arrow := TextureRect.new()
+	arrow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	arrow.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	arrow.custom_minimum_size = Vector2(9,9)
+	arrow.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	arrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(arrow)
+	texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	value.add_child(arrow)
+	arrow.position = Vector2(-14,14)
 	cards[spec[0]] = {"panel":panel,"value":value,"arrow":arrow,"money":spec[3],"title":spec[1]}
 
 func _layout() -> void:
 	if first == null: return
-	first.vertical = size.x<540
+	country_name.visible = false
+	region.tooltip_text = country_name.text
+	standard.visible = size.x>=820
+	first.vertical = size.x<730
+	for key in ["cash","debt","worth"]:
+		cards[key].panel.get_child(0).get_child(0).visible = size.x>=1020
+	region.visible = true
+	var wide := size.x >= 1240
+	ledger.visible = not wide
+	if wide and more.get_parent() != first:
+		more.reparent(first,false)
+		first.move_child(more,2)
+	elif not wide and more.get_parent() == first:
+		more.reparent(self,false)
+	more.visible = wide or ledger.button_pressed
+	status.custom_minimum_size.x = 487 if wide else minf(330,maxf(120,size.x-28))
 	clock_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL if first.vertical else Control.SIZE_SHRINK_END
 
 func _on_day(_day: int) -> void:
@@ -151,6 +242,15 @@ func _on_day(_day: int) -> void:
 
 func refresh() -> void:
 	if not GameState.running: return
+	var iso := str(GameState.selected_iso)
+	if iso.is_empty(): iso = str(GameState.player.get("home","SK"))
+	if displayed_iso != iso:
+		displayed_iso = iso
+		var path := "res://assets/ui/metal/" + iso + ".png"
+		standard.texture = load(path) if ResourceLoader.exists(path) else null
+		standard.tooltip_text = str(GameState.world.get(iso,{}).get("name_sk",iso))
+		country_name.text = standard.tooltip_text
+		country_name.tooltip_text = standard.tooltip_text
 	trends.sample(Data.values(),GameState.day_index,GameState.state_revision)
 	for key in cards:
 		var card: Dictionary = cards[key]
@@ -160,8 +260,8 @@ func refresh() -> void:
 		var col := Chrome.TEXT
 		if trends.delta.has(key) and not is_zero_approx(change):
 			col = Chrome.UP if (change>0) != (key=="debt") else Chrome.DOWN
-		card.arrow.text = ("↑" if change>0 else ("↓" if change<0 else "→")) if trends.delta.has(key) else "·"
-		card.arrow.add_theme_color_override("font_color",col)
+		card.arrow.texture = Chrome.mark("up" if change>0 else ("down" if change<0 else "steady")) if trends.delta.has(key) else null
+		card.arrow.modulate = col if not is_zero_approx(change) else Color(Chrome.MUTED,.48)
 		card.value.add_theme_color_override("font_color",Chrome.DOWN if key=="cash" and value<0 else col)
 		card.panel.tooltip_text = card.title+"\n"+Data.sources(key)+"\n\n"+trends.trend_text(key,card.money)
 	sync_clock()
@@ -181,3 +281,11 @@ func set_cash(_amount: float) -> void:
 
 func set_debt(_text: String) -> void:
 	pass # Updated together with all other metrics, from the numeric source.
+
+func _input(event: InputEvent) -> void:
+	if not more.visible or not ledger.visible: return
+	if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
+		ledger.button_pressed = false
+		get_viewport().set_input_as_handled()
+	if event is InputEventMouseButton and event.pressed and not more.get_global_rect().has_point(event.position) and not ledger.get_global_rect().has_point(event.position):
+		ledger.button_pressed = false

@@ -70,6 +70,41 @@ func run(main: Node) -> void:
 	var tag := str(args[1]) if args.size()>1 else "after"
 	host._refresh_label()
 	await shot("normal_"+tag)
+	if tag=="relief":
+		host._toggle_3d_prototype()
+		await frames(24)
+		var stage = host._prototype_3d
+		check("terrain",stage._heights.size()==513*257 and Array(stage._heights).max()>1)
+		check("firms",stage._details.size()==6)
+		await shot("relief3d")
+		stage._camera.size=28
+		stage._labels.queue_redraw()
+		await shot("reliefdetail")
+		check("carpathians",stage._local_heights.size()==721*441 and stage._local_heights.to_byte_array().size()==1271844 and absf(float(Array(stage._local_heights).max())-1.653916)<0.002)
+		stage._camera.size=20
+		stage._camera.position = Vector3(799,1200,763)
+		stage._labels.queue_redraw()
+		await shot("tatry")
+		stage._camera.size=5.5
+		stage._camera.position = Vector3(800.05,1200,762.45)
+		stage._labels.queue_redraw()
+		await shot("hreben")
+		stage._camera.size=119
+		stage._camera.position = Vector3(752,1200,767)
+		stage._labels.queue_redraw()
+		await shot("europe")
+		stage._camera.size=570
+		stage._camera.position = Vector3(720,1200,960)
+		stage._labels.queue_redraw()
+		await shot("reliefworld")
+		for btn in stage.get_children():
+			if btn is Button:
+				await click(btn.get_global_rect().get_center())
+				break
+		await frames(5)
+		check("return_to_map",host.map.visible and host._prototype_3d==null)
+		host.get_tree().quit(0 if failures==0 else 1)
+		return
 	if tag=="after":
 		await capture_after()
 	else:

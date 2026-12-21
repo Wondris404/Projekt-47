@@ -69,7 +69,7 @@ func _ready() -> void:
 	bg_tex.modulate = Color(0.85, 0.85, 0.9)
 	add_child(bg_tex)
 	shade = ColorRect.new()
-	shade.color = Color(0.02, 0.02, 0.05, 0.25)
+	shade.color = Color(0.025, 0.08, 0.11, 0.46)
 	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(shade)
@@ -81,6 +81,13 @@ func _ready() -> void:
 	var lg = TextureRect.new()
 	lg.name = "LogoImage"
 	lg.texture = preload("res://scripts/ui/tex_util.gd").load_tex("res://assets/ui/logo.png")
+	var stamp := ShaderMaterial.new()
+	stamp.shader = Shader.new()
+	stamp.shader.code = """shader_type canvas_item;
+void fragment() {
+	COLOR.a *= 1.0 - smoothstep(0.488,0.499,length(UV-vec2(0.5)));
+}"""
+	lg.material = stamp
 	lg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	lg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	lg.custom_minimum_size = Vector2(0, 220)
@@ -88,11 +95,12 @@ func _ready() -> void:
 	logo_img = lg
 	logo = Label.new()
 	logo.name = "Logo"
+	logo.add_theme_font_override("font",preload("res://scripts/ui/atlas_style.gd").country_font())
 	logo.text = "PROJEKT-47"
 	logo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	logo.add_theme_color_override("font_color", Color(1.0, 0.78, 0.25))
-	logo.add_theme_color_override("font_outline_color", Color(0.25, 0.05, 0.1))
-	logo.add_theme_constant_override("outline_size", 10)
+	logo.add_theme_color_override("font_color", Color("f1d599"))
+	logo.add_theme_color_override("font_outline_color", Color("101e25"))
+	logo.add_theme_constant_override("outline_size", 3)
 	logo.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.7))  # JUAN16
 	logo.add_theme_constant_override("shadow_offset_x", 4)
 	logo.add_theme_constant_override("shadow_offset_y", 4)
@@ -100,6 +108,8 @@ func _ready() -> void:
 	var sub = Label.new()
 	sub_label = sub
 	sub.text = "Staň sa najbohatším človekom na svete."
+	sub.add_theme_constant_override("outline_size",5)
+	sub.add_theme_color_override("font_outline_color",Color("0e1821"))
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sub.add_theme_color_override("font_color", Color(0.85, 0.9, 1.0))
 	root.add_child(sub)
@@ -107,9 +117,9 @@ func _ready() -> void:
 	root.add_child(cc)
 	center_panel = PanelContainer.new()
 	var sb = StyleBoxFlat.new()
-	sb.bg_color = Color(0.04, 0.045, 0.09, 0.82)  # JUAN16: pixelovy panel so stinom
-	sb.border_color = Color(1.0, 0.78, 0.25, 0.85)
-	sb.set_border_width_all(3)
+	sb.bg_color = Color("101e25",.96)  # JUAN16: pixelovy panel so stinom
+	sb.border_color = Color("b89559")
+	sb.set_border_width_all(1)
 	sb.set_content_margin_all(18)
 	sb.shadow_color = Color(0, 0, 0, 0.55)
 	sb.shadow_size = 0
@@ -150,6 +160,8 @@ func _ready() -> void:
 	for c in [home, modes_panel, new_panel, load_panel, settings_panel]:
 		stack.add_child(c)
 	var credit = Label.new()
+	credit.add_theme_constant_override("outline_size",5)
+	credit.add_theme_color_override("font_outline_color",Color("0e1821"))
 	credit.name = "Credit"
 	credit.text = "wondris404"
 	credit.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -176,7 +188,7 @@ func _process(delta: float) -> void:
 	if logo_img:  # JUAN16: jemne "dychanie" pecate a pulz titulku
 		logo_img.pivot_offset = logo_img.size * 0.5
 		logo_img.scale = Vector2.ONE * (1.0 + 0.015 * sin(_t * 1.6))
-		logo.modulate = Color(1, 1, 1).lerp(Color(1.25, 1.15, 0.9), 0.5 + 0.5 * sin(_t * 1.2))
+		logo.modulate = Color.WHITE
 	# pomaly "kamerovy" pohyb po pixelovom obrazku (bez blikania)
 	var vs = get_viewport_rect().size
 	bg_tex.size = vs * 1.08
@@ -504,28 +516,16 @@ func show_load_error(text: String) -> void:
 
 # ===================== JUAN16: vzhlad menu =====================
 func _menu_style(b: Button) -> void:
-	var mk = func(bg: Color, border: Color, bw: int) -> StyleBoxFlat:
-		var st = StyleBoxFlat.new()
-		st.bg_color = bg
-		st.border_color = border
-		st.set_border_width_all(bw)
-		st.border_width_left = bw + 2
-		st.set_content_margin_all(8)
-		st.corner_detail = 1
-		return st
-	b.add_theme_stylebox_override("normal", mk.call(Color(0.1, 0.11, 0.17, 0.92), Color(0.32, 0.3, 0.42), 2))
-	b.add_theme_stylebox_override("hover", mk.call(Color(0.2, 0.15, 0.08, 0.95), Color(1.0, 0.78, 0.25), 2))
-	b.add_theme_stylebox_override("pressed", mk.call(Color(1.0, 0.7, 0.2, 1.0), Color(1.0, 0.9, 0.5), 2))
-	b.add_theme_stylebox_override("focus", mk.call(Color(0, 0, 0, 0), Color(1.0, 0.78, 0.25, 0.6), 1))
-	b.add_theme_stylebox_override("disabled", mk.call(Color(0.08, 0.08, 0.11, 0.7), Color(0.2, 0.2, 0.25), 2))
-	b.add_theme_color_override("font_hover_color", Color(1.0, 0.85, 0.4))
-	b.add_theme_color_override("font_pressed_color", Color(0.1, 0.06, 0.02))
-	b.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
-	b.add_theme_constant_override("outline_size", 3)
-	b.mouse_entered.connect(func():
-		if not b.disabled:
-			b.text = "▸ " + b.text.trim_prefix("▸ "))
-	b.mouse_exited.connect(func(): b.text = b.text.trim_prefix("▸ "))
+	var chrome = preload("res://scripts/ui/strategic_skin.gd")
+	chrome.button(b)
+	b.add_theme_font_size_override("font_size",16)
+	if b.text in ["Nová hra","Štart"]:
+		var primary := StyleBoxFlat.new()
+		primary.bg_color = Color("dfbb7b")
+		primary.set_content_margin_all(6)
+		primary.set_corner_radius_all(2)
+		b.add_theme_stylebox_override("normal",primary)
+		b.add_theme_color_override("font_color",Color("101e25"))
 
 func _animate_in() -> void:
 	if home == null or not is_inside_tree():

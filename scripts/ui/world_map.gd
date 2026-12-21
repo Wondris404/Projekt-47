@@ -39,6 +39,7 @@ var _ainfra_static: Dictionary = {}
 var last_draw_ms := 0.0
 const AD = preload("res://scripts/ui/atlas_draw.gd")
 const AtlasStyle = preload("res://scripts/ui/atlas_style.gd")
+var map_overlay_controls: Array[Control] = []
 var _atlas_label_boxes: Array = []
 var resource_focus := ""
 var resource_roles: Dictionary = {}
@@ -201,6 +202,7 @@ func _anim_live() -> bool:
 func _build() -> void:
 	shapes.clear()
 	var arr: Array = DataLoader.map.get("countries", [])
+	var outlines: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/atlas/borders50.json"))
 	for c in arr:
 		if typeof(c) != TYPE_DICTIONARY:
 			continue
@@ -210,7 +212,7 @@ func _build() -> void:
 		var max_p = Vector2(-INF, -INF)
 		var main_poly = PackedVector2Array()
 		var main_area = -1.0
-		for ring in c.get("polys", []):
+		for ring in outlines.get(c.get("iso2",""),c.get("polys", [])):
 			var pk = PackedVector2Array()
 			for p in ring:
 				if typeof(p) != TYPE_ARRAY or p.size() < 2:
@@ -277,19 +279,25 @@ func _paint_fast(sh: Dictionary, col: Color, view: Rect2, sc: float) -> void:
 	if tri_ok:
 		draw_mesh(m, null, Transform2D.IDENTITY, col)
 	var inv = 1.0 / maxf(sc, 0.0001)
+	var strength := clampf((sc-1.0)/13.0,0.0,1.0)
 	var bcol = AtlasStyle.BORDER if atlas else Color(col.darkened(0.45), 0.9)
 	for poly in sh.polys:
 		if not tri_ok and poly.size() >= 3:
 			draw_colored_polygon(poly, col)
 		if poly.size() < 2:
 			continue
-		draw_polyline(poly, bcol, (2.0 if atlas else 1.6) * inv, false)
+		draw_polyline(poly, bcol, (2.1 + strength*1.35 if atlas else 1.6) * inv, atlas and not GFX.low())
 		if atlas:
-			draw_polyline(poly, AtlasStyle.BORDER_LIGHT, 0.65 * inv, false)
+			draw_polyline(poly, Color("fbe9c2c0"), (0.78+0.56*strength) * inv, not GFX.low())
 		if iso == hover:
-			draw_polyline(poly, AtlasStyle.HOVER if atlas else UiPalette.ACCENT, 2.0 * inv, false)
+			draw_polyline(poly, AtlasStyle.HOVER if atlas else UiPalette.ACCENT, 2.2 * inv, false)
 		if iso == GameState.selected_iso:
-			draw_polyline(poly, AtlasStyle.SELECTED if atlas else UiPalette.ACCENT, 3.0 * inv, false)
+			if atlas:
+				draw_polyline(poly, Color("35220d"), (3.7+1.9*strength)*inv, true)
+				draw_polyline(poly, Color("e7ac49"), (2.25+1.35*strength)*inv, true)
+				draw_polyline(poly, Color("fff5be"), (0.7+0.4*strength)*inv, true)
+			else:
+				draw_polyline(poly, UiPalette.ACCENT, 3.0 * inv, false)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if iso == hover or iso == GameState.selected_iso:
 		_paint_poly(PackedVector2Array(), col, iso)
@@ -429,6 +437,9 @@ var _tsz := {}
 func _draw_names() -> void:
 	capitals_drawn = 0
 	_atlas_label_boxes.clear()
+	for overlay in map_overlay_controls:
+		if overlay.is_visible_in_tree():
+			_atlas_label_boxes.append(Rect2(overlay.global_position-global_position,overlay.size).grow(5))
 	_marker_isos = country_markers() if zoom < DETAIL_ZOOM else {}
 	for sh in shapes:
 		if (sh.main_poly as PackedVector2Array).is_empty():
@@ -439,6 +450,16 @@ func _draw_names() -> void:
 	if label_font == null:
 		return
 	if atlas:
+		# Keep geographic labels clear of player markers at the current scale.
+		if zoom >= DETAIL_ZOOM:
+			var radius := _atlas_site_scale(_fit()*zoom)
+			for site in _my_sites():
+				var point := _to_screen(site.wp)
+				if _vis(point,100):
+					_atlas_label_boxes.append(Rect2(point-Vector2(2,5)*radius,Vector2(4,7)*radius))
+		else:
+			for iso in _marker_isos:
+				_atlas_label_boxes.append(Rect2(_to_screen(capital_of(iso))-Vector2(10,16),Vector2(26,26)))
 		_draw_atlas_country_names()
 		return
 	var font_size = 13
@@ -470,7 +491,7 @@ func _draw_names() -> void:
 func _draw_atlas_country_names() -> void:
 	if size.x<16 or size.y<16: return
 	var sc: float = _fit()*zoom
-	var opacity := 1.0-smoothstep(9.0,20.0,sc)
+	var opacity := 1.0-smoothstep(11.0,19.5,sc)
 	if opacity <= 0.01: return
 	var font := AtlasStyle.country_font()
 	var view := Rect2(Vector2(8,8),size-Vector2(16,16))
@@ -496,7 +517,18 @@ func _draw_atlas_country_names() -> void:
 		var height := font.get_height(fs)*lines.size()
 		var center := _to_screen(sh.label_center)
 		var rect := Rect2(center-Vector2(width,height)*.5,Vector2(width,height))
-		if not AtlasStyle.reserve_label(rect,_atlas_label_boxes,view): continue
+		if not AtlasStyle.reserve_label(rect,_atlas_label_boxes,view):
+			var placed := false
+			for shift in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]:
+				var offset: Vector2 = shift * Vector2(width * .36,height * 1.15)
+				if not Geometry2D.is_point_in_polygon(sh.label_center + offset/sc,poly): continue
+				var candidate := Rect2(rect.position+offset,rect.size)
+				if not AtlasStyle.reserve_label(candidate,_atlas_label_boxes,view): continue
+				rect = candidate
+				center += offset
+				placed = true
+				break
+			if not placed: continue
 		for i in lines.size():
 			var line := lines[i]
 			var line_width := font.get_string_size(line,HORIZONTAL_ALIGNMENT_LEFT,-1,fs).x
@@ -602,12 +634,34 @@ func country_marker_at(sp: Vector2) -> String:
 func city_at_screen(sp: Vector2) -> Dictionary:
 	if zoom < DETAIL_ZOOM:
 		return {}
-	var wp = _to_world(sp)
-	var iso = region_at_world(wp)
-	if iso == "":
+	# Bratislava is 0.3 px inside the simplified outline. One pixel south is Austria
+	# if the polygon wins. The city keeps its own country.
+	var picked = _nearest_city(_to_world(sp), 2.2)
+	if picked.is_empty():
 		return {}
-	var c = TerrainSystem.urban_at(iso, wp)
-	return {} if c.is_empty() else {"iso": iso, "name": str(c.name)}
+	return {"iso": str(picked.iso), "name": str(picked.name)}
+
+# Mesh space is project(): (lon+180)/360*(w-1). The 50m outlines are (lon+180)*4.
+func country_at_mesh(p: Vector2) -> String:
+	var picked = _nearest_city(p, 2.2)
+	if not picked.is_empty():
+		return str(picked.iso)
+	var mw = float(DataLoader.map.get("w", 1440))
+	var mh = float(DataLoader.map.get("h", 720))
+	var q = Vector2(p.x * mw / (mw - 1.0), p.y * mh / (mh - 1.0))
+	return region_at_world(q)
+
+func _nearest_city(p: Vector2, floor_reach: float) -> Dictionary:
+	var best: Dictionary = {}
+	var best_d := INF
+	for iso in DataLoader.country_ids:
+		for c in TerrainSystem.cities(str(iso)):
+			var reach := maxf(float(c.r), floor_reach)
+			var d := p.distance_to(c.pos)
+			if d <= reach and d < best_d:
+				best_d = d
+				best = c
+	return best
 
 func _is_coastal(c: Dictionary) -> bool:
 	for k in 8:
@@ -846,17 +900,15 @@ func _draw_icon_at(screen_pos: Vector2, kind: String, icon: Texture2D, mine: boo
 func firm_at_screen(sp: Vector2) -> String:
 	if atlas and zoom >= DETAIL_ZOOM:
 		var sites = _my_sites()
-		var model_size = clampf(_fit() * zoom * 0.55, 5.0, 22.0)
+		var model_size = _atlas_site_scale(_fit() * zoom)
 		# Reverse paint order: select the visible foreground model, including its roof.
 		for i in range(sites.size() - 1, -1, -1):
 			var site: Dictionary = sites[i]
 			var point = _to_screen(site.wp)
 			var models = preload("res://scripts/ui/atlas_models.gd")
-			var icon_size = clampf(model_size * 1.3, 10.0, 26.0)
-			var badge = Rect2(point + Vector2(-icon_size * 0.5, -model_size * 4.1 - icon_size), Vector2(icon_size, icon_size))
 			var level := int(site.get("level", 1))
 			var weights: Array = _atlas_upgrades.weights(str(site.id), level)
-			if models.hit(str(site.ind), point, model_size, sp, level, weights) or (type_icon(str(site.ind)) != null and badge.has_point(sp)):
+			if models.hit(str(site.ind), point, model_size, sp, level, weights):
 				return str(site.id)
 	var best = ""
 	var best_d = icon_px() * 0.6 + 2.0  # JUAN14: len skutocny polomer ikonky, nie "najblizsia firma"
@@ -1035,15 +1087,19 @@ func _click_at(sp: Vector2) -> void:
 	elif zoom >= DETAIL_ZOOM and firm_at_screen(sp) != "":
 		firm_clicked.emit(firm_at_screen(sp))
 	else:
-		var iso = _pick(sp)
-		var cty = (city_at_screen(sp) if zoom >= 12.0 else {})
-		if iso != "":
-			GameState.selected_iso = iso
-			_hover_tip(iso)
-			country_selected.emit(iso)
-			if not cty.is_empty():
-				city_clicked.emit(str(cty.iso), str(cty.name))
-			else:
+		var cty = city_at_screen(sp)
+		if not cty.is_empty():
+			var city_iso := str(cty.iso)
+			GameState.selected_iso = city_iso
+			_hover_tip(city_iso)
+			country_selected.emit(city_iso)
+			city_clicked.emit(city_iso, str(cty.name))
+		else:
+			var iso = _pick(sp)
+			if iso != "":
+				GameState.selected_iso = iso
+				_hover_tip(iso)
+				country_selected.emit(iso)
 				country_firms.emit(iso)
 
 
@@ -1898,6 +1954,9 @@ func _mlflush(aa: bool = false) -> void:
 func _seg_vis(a: Vector2, b: Vector2) -> bool:
 	return Rect2(Vector2.ZERO, size).grow(20).intersects(Rect2(a, Vector2.ZERO).expand(b))
 
+func _atlas_site_scale(pixels: float) -> float:
+	return clampf(5.5 + pixels * 0.56, 7.0, 22.0)
+
 func _draw_atlas_near(sc: float) -> void:
 	var st = _ainfra_static if not _ainfra_static.is_empty() else {}
 	var d = atlas_infra()
@@ -1913,14 +1972,14 @@ func _draw_atlas_near(sc: float) -> void:
 	draw_set_transform(o, 0.0, Vector2(u, u))
 	if u >= 6.0:
 		draw_multiline(_wl("roads", st.roads, Vector2.ZERO), Color("D6CCB0", 0.85), maxf(1.0, w * 0.6) * inv, aa)
-	if u >= 4.0:
+	if u >= 8.0:
 		draw_set_transform(o + Vector2(w, w), 0.0, Vector2(u, u))
-		draw_multiline(_wl("rails", st.rails, Vector2.ZERO), Color("1E1E22"), (w * 0.9 + 1.0) * inv, aa)
+		draw_multiline(_wl("rails", st.rails, Vector2.ZERO), Color("1e292d",.75), (w * 0.9 + 1.0) * inv, aa)
 		if not (GFX.low() and u < 10.0):
-			draw_multiline(_wdash("rails", st.rails, w * 3.0 * inv, w * 3.0 * inv), Color("ECECEC"), maxf(1.0, w * 0.45) * inv, false)
+			draw_multiline(_wdash("rails", st.rails, w * 3.0 * inv, w * 3.0 * inv), Color("ecdcc0",.78), maxf(1.0, w * 0.45) * inv, false)
 		draw_set_transform(o, 0.0, Vector2(u, u))
 	var hwl = _wl("highways", st.highways, Vector2.ZERO)
-	if u >= 3.0:
+	if u >= 6.0:
 		draw_multiline(hwl, Color("41433c",0.6), (w*0.7+1.0)*inv, aa)
 		draw_multiline(hwl, Color("c6bda2",0.7), maxf(0.7,w*0.7)*inv, aa)
 	if u >= 20.0:
@@ -1950,14 +2009,14 @@ func _draw_atlas_near(sc: float) -> void:
 	prof["an0"] = Time.get_ticks_usec() - _tq; _tq = Time.get_ticks_usec()
 	var s2 = clampf(u * 0.5, 4.0, 16.0)
 	for pp in d.ports:
-		if u < 3.0: break
+		if u < 6.0: break
 		var q = _to_screen(pp) + Vector2(s2 * 1.2, s2 * 0.6)
 		if _vis(q, 30):
 			draw_rect(Rect2(q - Vector2(s2, s2 * 0.35), Vector2(s2 * 2.0, s2 * 0.7)), Color("46464C"))
 			for k in 3:
 				draw_line(q + Vector2(-s2 * 0.8 + k * s2 * 0.7, -s2 * 0.35), q + Vector2(-s2 * 0.8 + k * s2 * 0.7, -s2 * 1.3), Color("E6A028"), 2.0)
 	for ap in d.airports:
-		if u < 3.0: break
+		if u < 6.0: break
 		var q = _to_screen(ap) + Vector2(-s2 * 1.6, s2 * 0.8)
 		if _vis(q, 30):
 			draw_line(q + Vector2(-s2 * 1.5, s2 * 0.4), q + Vector2(s2 * 1.5, -s2 * 0.4), Color("505458"), s2 * 0.45)
@@ -1993,19 +2052,21 @@ func _draw_atlas_near(sc: float) -> void:
 		var p2 = _to_screen(s.wp)
 		if _vis(p2, 60):
 			var level := int(s.get("level", 1))
-			AD.firm(self, p2, clampf(u * 0.55, 5.0, 22.0), str(s.ind), true, type_icon(str(s.ind)), level, _atlas_upgrades.weights(str(s.id), level))
-			_draw_resource_focus(str(s.id),p2,clampf(u*.55,5.0,22.0))
-			_logo_badge(s, p2 + Vector2(0, -clampf(u * 0.55, 5.0, 22.0) * 2.0), clampf(u * 0.55, 5.0, 22.0) * 1.6)
+			var radius := _atlas_site_scale(u)
+			_atlas_label_boxes.append(Rect2(p2 - Vector2(2.0, 3.9)*radius,Vector2(4.0,4.6)*radius))
+			AD.firm(self, p2, _atlas_site_scale(u), str(s.ind), true, type_icon(str(s.ind)), level, _atlas_upgrades.weights(str(s.id), level))
+			_draw_resource_focus(str(s.id),p2,_atlas_site_scale(u))
+			_logo_badge(s, p2 + Vector2(0, -_atlas_site_scale(u) * 2.0), _atlas_site_scale(u) * 1.6)
 	prof["an4"] = Time.get_ticks_usec() - _tq; _tq = Time.get_ticks_usec()
 	# nazvy miest az navrchu, mensie, odsadene od stredu (neprekryvaju trasy v strede)
-	if label_font:
+	if label_font and u >= 6.0:
 		var label_cities := cities_vis.duplicate()
 		label_cities.sort_custom(func(a,b): return float(a[0].pop)>float(b[0].pop))
 		for cv in label_cities:
 			var c2: Dictionary = cv[0]
 			if float(c2.pop) > (500000.0 if u < 8.0 else (100000.0 if u < 20.0 else 0.0)):
 				var lp = cv[1] + Vector2(6,14)
-				var fs = 11 if u < 20.0 else 13
+				var fs = 12 if u < 20.0 else 14
 				var label_size: Vector2 = label_font.get_string_size(str(c2.name),HORIZONTAL_ALIGNMENT_LEFT,-1,fs)
 				var label_rect := Rect2(lp-Vector2(0,label_font.get_ascent(fs)),Vector2(label_size.x,label_font.get_height(fs)))
 				if not AtlasStyle.reserve_label(label_rect,_atlas_label_boxes,Rect2(Vector2.ZERO,size)): continue

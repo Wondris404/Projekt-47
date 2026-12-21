@@ -1,0 +1,5 @@
+Projekt 47 – Dunaj V
+V Godote 4.7 otvor project.godot. Na mape vyber 3D skúšku a približ sever Slovenska kolieskom myši. Mapa používa pôvodnú geometriu IV a nový povrch Karpát. V najbližšom zábere sa pridá lokálny výrez Tatier. V iných krajinách zostáva pri rovnakom priblížení nižšie rozlíšenie.
+Tatry-V.blend je samostatná scéna pre Blender 4.3 s pribalenou textúrou. Kamera mieri na oblasť Gerlachovského štítu. Štylizovaný výškový pomer 1,56×, ihličnany a skalné zlomy sú procedurálne. Rozsah snehu, porastov a vody je ilustratívny.
+Podklady – Mapzen Terrain Tiles, terrarium z12, x 2273–2280, y 1401–1406, https://s3.amazonaws.com/elevation-tiles-prod/terrarium/12/2277/1403.png
+Úplné zdroje výškopisu sú v terrain-attribution.md.

@@ -145,6 +145,8 @@ func _ready() -> void:
 			for i in 20000:
 				sum += MarketSystem._distance_cache.distance(str(ids[i % ids.size()]), str(ids[(i * 7 + 1) % ids.size()]), -1.0)
 			print("P47_BENCH_DISTANCE direct_ms=%.2f cache_ms=%.2f sum=%.1f" % [direct_us / 1000.0, (Time.get_ticks_usec() - started) / 1000.0, sum])
+		elif args.size() > 0 and str(args[0]) == "border_pick_unit":
+			exit_code = load("res://tests/border_pick.gd").new().run(map)
 		elif args.size() > 0 and str(args[0]) == "uitest":
 			_uitest()
 			return
@@ -342,20 +344,19 @@ func _build_play() -> void:
 	add_child(bg)
 	var margin = MarginContainer.new()
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
-	margin.add_theme_constant_override("margin_left", 8)
-	margin.add_theme_constant_override("margin_right", 8)
-	margin.add_theme_constant_override("margin_top", 8)
-	margin.add_theme_constant_override("margin_bottom", 8)
+	margin.add_theme_constant_override("margin_left", 0)
+	margin.add_theme_constant_override("margin_right", 0)
+	margin.add_theme_constant_override("margin_top", 0)
+	margin.add_theme_constant_override("margin_bottom", 0)
 	add_child(margin)
 	var outer = VBoxContainer.new()
-	outer.add_theme_constant_override("separation", 6)
+	outer.add_theme_constant_override("separation", 0)
 	outer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	outer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	margin.add_child(outer)
-	var top_shell = PanelContainer.new()
-	top_shell.custom_minimum_size = Vector2(0, 40)
-	top_shell.add_theme_stylebox_override("panel",preload("res://scripts/ui/strategic_skin.gd").frame(true))
-	outer.add_child(top_shell)
+	var top_shell = Control.new()
+	top_shell.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top_shell.z_index = 4
 	speed_bar = preload("res://scripts/ui/top_bar.gd").new()
 	speed_bar.pause_pressed.connect(_on_pause)
 	speed_bar.speed_pressed.connect(_set_speed)
@@ -375,12 +376,20 @@ func _build_play() -> void:
 	split.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	split.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	outer.add_child(split)
+	# Overlay the map but let uncovered space pass input through to it.
+	margin.add_child(top_shell)
+	margin.move_child(top_shell,-1)
+	speed_bar.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	speed_bar.offset_top = 8
+	speed_bar.offset_left = 12
+	speed_bar.offset_right = -12
 	var side_slot = Control.new()  # JUAN9: ovladaci panel je VLAVO (vlozi sa sem nizsie)
 	split.add_child(side_slot)
 	var map_shell = PanelContainer.new()
 	map_shell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	map_shell.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	split.add_child(map_shell)
+	map_shell.add_theme_stylebox_override("panel",StyleBoxEmpty.new())
 	var map_col = VBoxContainer.new()
 	map_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	map_col.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -408,30 +417,15 @@ func _build_play() -> void:
 	region_view.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	region_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	map_col.add_child(region_view)
-	var toolbar_shell = HBoxContainer.new()
-	map_col.add_child(toolbar_shell)
-	var scroll_left = Button.new()
-	scroll_left.name = "ToolbarScrollLeft"
-	scroll_left.text = "◀"
-	scroll_left.tooltip_text = "Posunúť ovládací panel doľava."
-	toolbar_shell.add_child(scroll_left)
-	toolbar_scroll = ScrollContainer.new()
-	toolbar_scroll.name = "MapToolbarScroll"
-	toolbar_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	toolbar_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
-	toolbar_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	toolbar_shell.add_child(toolbar_scroll)
-	var scroll_right = Button.new()
-	scroll_right.name = "ToolbarScrollRight"
-	scroll_right.text = "▶"
-	scroll_right.tooltip_text = "Posunúť ovládací panel doprava."
-	toolbar_shell.add_child(scroll_right)
-	scroll_left.pressed.connect(func(): toolbar_scroll.scroll_horizontal -= 220)
-	scroll_right.pressed.connect(func(): toolbar_scroll.scroll_horizontal += 220)
-	var zoom_row = HBoxContainer.new()
-	toolbar_scroll.add_child(zoom_row)
+	var chrome = preload("res://scripts/ui/strategic_skin.gd")
+	var zoom_row = HFlowContainer.new()
+	zoom_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	zoom_row.alignment = FlowContainer.ALIGNMENT_CENTER
+	zoom_row.add_theme_constant_override("v_separation", 1)
+	zoom_row.hide()
+	map_col.add_child(zoom_row)
 	var zoom = Button.new()
-	zoom.text = "Priblížiť / oddialiť"
+	zoom.text = ""
 	zoom.tooltip_text = "Ďaleko vidíš krajiny (jedna ikonka = tvoje firmy v krajine). Priblíž (koliesko) a uvidíš mestá a jednotlivé budovy."
 	zoom.pressed.connect(_on_zoom)
 	var burza_b = Button.new()  # JUAN9: burza ako okno nad mapou
@@ -494,7 +488,7 @@ func _build_play() -> void:
 	preview_3d_button.tooltip_text = "Rozpracovaný 3D pohľad: výber krajiny, posun a priblíženie."
 	preview_3d_button.pressed.connect(_toggle_3d_prototype)
 	zoom_row.add_child(preview_3d_button)
-	for spec in [["rail", "Železnica", "Postav železnicu: klikni na začiatok a koniec. %s €/km. Napojené firmy (do ~17 km) majú dopravu tovaru o 60 %% lacnejšiu." % EconMath.eur(Transport.RAIL_KM)], ["pipe", "Ropovod / plynovod", "Postav potrubie: klikni na začiatok a koniec. %s €/km. Ropa, plyn a palivá pre napojené firmy o 85 %% lacnejšie." % EconMath.eur(Transport.PIPE_KM)]]:
+	for spec in [["rail", "Železnica", "Postav železnicu: klikni na začiatok a koniec. %s €/km. Napojené firmy (do ~17 km) majú dopravu tovaru o 60 %% lacnejšiu." % EconMath.eur(Transport.RAIL_KM)], ["pipe", "Potrubie", "Postav potrubie: klikni na začiatok a koniec. %s €/km. Ropa, plyn a palivá pre napojené firmy o 85 %% lacnejšie." % EconMath.eur(Transport.PIPE_KM)]]:
 		var lb = Button.new()  # JUAN19
 		lb.text = str(spec[1])
 		lb.name = "Build_" + str(spec[0])
@@ -517,20 +511,45 @@ func _build_play() -> void:
 	side_panel = side_shell  # JUAN12: zbalitelny ovladaci panel
 	var pb = Button.new()
 	pb.name = "PanelToggle"
-	pb.text = "◀ Skryť panel"
+	pb.text = "Skryť panel"
 	pb.tooltip_text = "Skryje/ukáže ovládací panel (Tab). Mapa sa roztiahne na celú šírku."
 	pb.pressed.connect(toggle_side_panel)
 	zoom_row.add_child(pb)
 	zoom_row.move_child(pb, 0)
+	zoom_row.add_theme_constant_override("separation",3)
+	for control in zoom_row.get_children():
+		if control is Button:
+			chrome.button(control)
+			control.custom_minimum_size.y = 34
+			control.add_theme_color_override("icon_pressed_color", Color("233944"))
+			control.add_theme_color_override("icon_hover_pressed_color", Color("233944"))
+	pb.icon = chrome.mark("panel")
+	burza_b.icon = chrome.mark("chart")
+	emp_b.icon = chrome.mark("bag")
+	zoom.icon = chrome.mark("zoom")
+	map_style_b.icon = chrome.mark("map")
 	panel_btn = pb
 	zoom_lbl = Label.new()
 	zoom_lbl.name = "ZoomLevel"
 	zoom_row.add_child(zoom_lbl)
+	zoom_lbl.hide()
+	var commands := preload("res://scripts/ui/dunaj_dock.gd").new()
+	commands.name = "Dunaj"
+	map.add_child(commands)
+	commands.install(pb,burza_b,emp_b,news_b,ship_b,[zoom_row.get_node("Build_rail"),zoom_row.get_node("Build_pipe"),arms_b],[map_style_b,inf_b,terr_b,cust_b,zoom,preview_3d_button])
+	for overlay in [speed_bar.economy,speed_bar.region,speed_bar.clock_shell,speed_bar.more,commands.get_node("CommandDeck"),commands.groups[0],commands.groups[1]]:
+		map.map_overlay_controls.append(overlay)
+		overlay.visibility_changed.connect(map.queue_redraw)
+		overlay.item_rect_changed.connect(map.queue_redraw)
+	side_shell.add_theme_stylebox_override("panel",chrome.metal("well"))
+	var side_inset := MarginContainer.new()
+	side_inset.add_theme_constant_override("margin_top",78)
+	side_shell.add_child(side_inset)
 	var tabs = TabContainer.new()
 	side_tabs = tabs
 	tabs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	side_shell.add_child(tabs)
+	side_inset.add_child(tabs)
 	tabs.tab_changed.connect(_reset_tab_scroll)
 	var firm_tab = _tab(tabs, "Firma")
 	var found_tab = _tab(tabs, "Založiť")
@@ -1427,7 +1446,7 @@ func _on_start(cfg: Dictionary = {}) -> void:
 	_refresh_label()
 	_ensure_zombie_ui()
 	if GameState.paused and not _soak:
-		_feedback("Hra je pozastavená – stlač 1×", true)
+		GameState.post_news("Hra je pozastavená – stlač 1×")
 	if from_menu and bool(cfg.get("tutorial", false)):
 		_begin_tutorial()
 
@@ -1607,6 +1626,8 @@ func _feedback(text: String, ok: bool) -> void:
 		feedback_label = Label.new()
 		feedback_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		feedback_label.z_index = 40
+		feedback_label.add_theme_constant_override("outline_size",5)
+		feedback_label.add_theme_color_override("font_outline_color", Color("101d24"))
 		feedback_label.position = Vector2(24, 64)
 		add_child(feedback_label)
 	if speed_bar:
@@ -1957,30 +1978,6 @@ func _active_side_scroll() -> ScrollContainer:
 	var c = side_tabs.get_child(idx)
 	return c as ScrollContainer if c is ScrollContainer else null
 
-func _scroll_toolbar_input(event: InputEvent) -> bool:
-	if toolbar_scroll == null or not toolbar_scroll.is_visible_in_tree():
-		return false
-	if event is InputEventPanGesture:
-		var pan_event = event as InputEventPanGesture
-		if not toolbar_scroll.get_global_rect().has_point(pan_event.position):
-			return false
-		var amount = pan_event.delta.x if absf(pan_event.delta.x) > 0.001 else pan_event.delta.y
-		toolbar_scroll.scroll_horizontal += roundi(amount * 40.0)
-		return true
-	if event is InputEventMouseButton:
-		var wheel = event as InputEventMouseButton
-		if not wheel.pressed or not toolbar_scroll.get_global_rect().has_point(wheel.position):
-			return false
-		var direction = 0
-		if wheel.button_index in [MOUSE_BUTTON_WHEEL_RIGHT, MOUSE_BUTTON_WHEEL_DOWN]:
-			direction = 1
-		elif wheel.button_index in [MOUSE_BUTTON_WHEEL_LEFT, MOUSE_BUTTON_WHEEL_UP]:
-			direction = -1
-		if direction != 0:
-			toolbar_scroll.scroll_horizontal += roundi(80.0 * direction * (wheel.factor if wheel.factor > 0.0 else 1.0))
-			return true
-	return false
-
 var _day_finished_for_input := false
 func _input(event: InputEvent) -> void:
 	if _headless():
@@ -1994,9 +1991,6 @@ func _input(event: InputEvent) -> void:
 	if action_input and GameState.day_in_progress():
 		GameState.finish_pending_day()
 		_day_finished_for_input = true
-	if _scroll_toolbar_input(event):
-		get_viewport().set_input_as_handled()
-		return
 	_input_j12(event)
 	var sc = _active_side_scroll()
 	if sc == null:
@@ -2090,6 +2084,7 @@ func _toggle_3d_prototype() -> void:
 		map.get_parent().add_child(_prototype_3d)
 		map.get_parent().move_child(_prototype_3d, map.get_index() + 1)
 		_prototype_3d.setup(map)
+		_prototype_3d.return_requested.connect(_toggle_3d_prototype)
 		_prototype_3d.country_selected.connect(func(iso):
 			GameState.selected_iso = iso
 			_on_country_picked(iso)
@@ -2463,6 +2458,9 @@ var firm_detail_id: String = ""
 var _detail_day: int = -1
 var _detail_title: Label
 var _detail_chart
+var _firm_plate: PanelContainer
+var _firm_picture: TextureRect
+var _firm_figures: Array[Label] = []
 var _detail_info: Label
 var _detail_mgr: VBoxContainer
 var _place_list: Array = []
@@ -2600,10 +2598,36 @@ func _ensure_firm_detail() -> void:
 	_detail_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(_detail_title)
 	var close = Button.new()
-	close.text = "Zavrieť ✕"
+	close.text = "Zavrieť ×"
 	close.pressed.connect(close_firm_detail)
 	top.add_child(close)
 	win_mgr.register(firm_detail_panel, "firm", _firm_rect, 40.0, Vector2(340, 220))
+	var chrome := preload("res://scripts/ui/strategic_skin.gd")
+	firm_detail_panel.add_theme_stylebox_override("panel",chrome.metal("shell"))
+	chrome.button(close)
+	_detail_title.clip_text = true
+	_detail_title.add_theme_color_override("font_color",chrome.GOLD)
+	_firm_plate = PanelContainer.new()
+	_firm_plate.add_theme_stylebox_override("panel",chrome.metal("well"))
+	box.add_child(_firm_plate)
+	var summary := HBoxContainer.new()
+	summary.add_theme_constant_override("separation",12)
+	_firm_plate.add_child(summary)
+	_firm_picture = TextureRect.new()
+	_firm_picture.custom_minimum_size = Vector2(108,115)
+	_firm_picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_firm_picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	summary.add_child(_firm_picture)
+	var figures := VBoxContainer.new()
+	figures.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	summary.add_child(figures)
+	for i in 5:
+		var line := Label.new()
+		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		line.add_theme_font_size_override("font_size",18 if i==3 else 13)
+		line.add_theme_color_override("font_color",chrome.GOLD if i==0 else chrome.TEXT)
+		figures.add_child(line)
+		_firm_figures.append(line)
 	_detail_chart = preload("res://scripts/ui/firm_chart.gd").new()
 	_detail_chart.custom_minimum_size = Vector2(0, 170)
 	box.add_child(_detail_chart)
@@ -2682,8 +2706,29 @@ func _fill_firm_detail() -> void:
 		return
 	_detail_day = GameState.day_index
 	_detail_title.text = "%s (%s)" % [str(firm.get("name", "?")), str(GameState.world.get(str(firm.get("country", "")), {}).get("name_sk", ""))]
+	_firm_plate.show()
+	var level := int(IndustrySystem.firm_level(firm))
+	var kind := str(firm.get("industry",""))
+	var picture := preload("res://scripts/ui/atlas_models.gd").texture(kind,level)
+	_firm_picture.texture = picture
+	_firm_picture.visible = picture != null
+	var summary: Dictionary = IndustrySystem.firm_detail(firm).summary
+	_firm_figures[0].text = "ÚROVEŇ %d / 3    ·    POSLEDNÝCH 30 DNÍ" % level
+	_firm_figures[1].text = "Tržby     " + EconMath.eur(float(summary.rev))
+	_firm_figures[2].text = "Náklady     " + EconMath.eur(float(summary.costs))
+	_firm_figures[3].text = "Zisk     " + EconMath.eur(float(summary.profit))
+	_firm_figures[3].add_theme_color_override("font_color",Color("ee8976") if float(summary.profit)<0 else Color("add89b"))
 	_detail_chart.set_rows(firm.get("month_hist", []))
-	_detail_info.text = firm_detail_text(firm)
+	_detail_chart.visible = not _detail_chart.rows.is_empty()
+	_firm_figures[4].text = "" if _detail_chart.visible else "Graf po uzavretí prvého mesiaca"
+	_firm_figures[4].visible = not _detail_chart.visible
+	var lines := firm_detail_text(firm).replace("→","›").split("\n")
+	for i in lines.size():
+		if lines[i].begins_with("Posledných 30 dní:"):
+			lines.remove_at(i)
+			break
+	_detail_info.text = "\n".join(lines)
+	_detail_info.tooltip_text = ""
 	for c in _detail_mgr.get_children():
 		c.queue_free()
 	var goods_row = HFlowContainer.new()
@@ -2930,6 +2975,8 @@ func _fill_bank_detail() -> void:
 		return
 	_detail_day = GameState.day_index
 	_detail_title.text = "%s (%s)" % [str(b.get("name", "Banka")), str(GameState.world.get(str(b.get("country", "")), {}).get("name_sk", ""))]
+	_firm_plate.hide()
+	_detail_chart.show()
 	_detail_chart.set_rows(b.get("month_hist", []))
 	_detail_info.text = BusinessDescriptions.describe("bank") + "\n\nGraf: úroky (tržby), straty z defaultov (náklady) a zisk banky po mesiacoch. (Podrž myš pre vysvetlenie úverov.)"
 	_detail_info.tooltip_text = BankingSystem.HELP
@@ -3192,7 +3239,7 @@ func _build_juan4_tabs(pol_tab: Node, focus_tab: Node) -> void:
 	focus_box.focus_pressed.connect(_on_focus)
 	tsc.add_child(focus_box)
 	var fl = Label.new()
-	fl.text = "Ťahaj strom do strán (posuvník dole). Naraz beží len jeden cieľ. Červené ✕ = vzájomne sa vylučujú."
+	fl.text = "Ťahaj strom do strán (posuvník dole). Naraz beží len jeden cieľ. Červené × = vzájomne sa vylučujú."
 	fl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	focus_tab.add_child(fl)
 	var fend = Button.new()
@@ -3412,7 +3459,7 @@ func open_city_panel(iso: String, city_name: String) -> void:
 		hl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		top.add_child(hl)
 		var cb = Button.new()
-		cb.text = "Zavrieť ✕"
+		cb.text = "Zavrieť ×"
 		cb.pressed.connect(func(): city_panel.visible = false)
 		top.add_child(cb)
 		city_label = Label.new()
@@ -3675,8 +3722,9 @@ func _vp() -> Vector2:
 
 func _firm_rect() -> Rect2:
 	var vp = _vp()
-	var w = minf(560.0, vp.x - 40.0)
-	return Rect2(Vector2((vp.x - w) * 0.5, 50.0), Vector2(w, minf(620.0, vp.y - 80.0)))
+	var w = minf(510.0, vp.x - 40.0)
+	var y := minf(88.0,vp.y*.14)
+	return Rect2(Vector2(18.0,y),Vector2(w,minf(630.0,vp.y-y-55.0)))
 
 func _city_rect() -> Rect2:
 	return Rect2(Vector2(40, 90), Vector2(440, minf(600.0, _vp().y - 150.0)))
@@ -3706,7 +3754,7 @@ func _build_burza_window() -> void:
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(t)
 	var cb = Button.new()
-	cb.text = "Zavrieť ✕"
+	cb.text = "Zavrieť ×"
 	cb.pressed.connect(func(): burza_win.visible = false)
 	top.add_child(cb)
 	var sc = ScrollContainer.new()
@@ -3756,7 +3804,7 @@ func open_country_firms(iso: String) -> void:
 		t.clip_text = true
 		top.add_child(t)
 		var cb = Button.new()
-		cb.text = "✕"
+		cb.text = "×"
 		cb.pressed.connect(func(): country_win.visible = false)
 		top.add_child(cb)
 		var body = ScrollContainer.new()
@@ -3944,7 +3992,7 @@ func toggle_empire() -> void:
 		t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		top.add_child(t)
 		var cb = Button.new()
-		cb.text = "Zavrieť ✕"
+		cb.text = "Zavrieť ×"
 		cb.pressed.connect(func(): empire_win.visible = false)
 		top.add_child(cb)
 		var sc = ScrollContainer.new()
@@ -4024,7 +4072,7 @@ func _pause_checks() -> void:
 	var close_ok = not pause_popup.visible and not GameState.paused
 	print("P47_UI_J11_PAUSE open=%d buttons=%d close=%d" % [int(open_ok), int(has_btns), int(close_ok)])
 
-var toolbar_scroll: ScrollContainer
+
 var side_panel: Control
 var panel_btn: Button
 var zoom_lbl: Label
@@ -4033,7 +4081,7 @@ func toggle_side_panel() -> void:
 	if side_panel == null:
 		return
 	side_panel.visible = not side_panel.visible
-	panel_btn.text = "◀ Skryť panel" if side_panel.visible else "▶ Panel"
+	panel_btn.tooltip_text = "Skryť podniky (Tab)" if side_panel.visible else "Podniky a založenie firmy (Tab)"
 	if side_panel.visible:
 		_refresh_label()
 

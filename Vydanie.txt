@@ -1,0 +1,17 @@
+Projekt-47 · Atlas 3D / samostatná pracovná verzia pre Godot 4.7
+Vychádza z cd4aa08 a lokálneho rozhrania Dunaj. Predchádzajúci projekt ostal zachovaný.
+
+Hra
+Po rozbalení otvor project.godot v editore Godot 4.7, nechaj dokončiť import a spusti F5. V partii použi Mapa → 3D skúška. Koliesko priblíži mapu, ťahanie ju posunie, voľba Späť na Atlas obnoví pôvodný pohľad. Pôvodný 2D Atlas načítava nové prerenderované úrovne 64 × 72. Geometria 3D mapy používa zvýraznené výšky a hranice z dát hry, ktoré sú miestami zjednodušené. Vyššia hustota výškových dát a textúry je dostupná pre región Karpát. V 3D skúške má prvých 64 firiem hráča s dostupným modelom podrobnú geometriu, ďalšie používajú zjednodušené mestské alebo priemyselné značky. Na veľkú partiu nebol robený výkonnostný test. Formát uložených hier aj ekonomika sú pôvodné. Kópia používa rovnakú používateľskú zložku ako pôvodná hra.
+
+Zdrojové modely
+Samostatný balík Blender obsahuje v priečinku blend 232 súborov Blender 4.3. Vo web sú súbory GLB, rendery a prehliadač. Spustenie z priečinka web príkazom python3 -m http.server 8000 a otvorením http://localhost:8000. V galérii sú 72 typov × 3 úrovne, 8 lodí, dve lietadlá vrátane vrtuľníka, dva vzorové domy, bunker a upravená postava. Model Atlas je celý svet. Karpaty sú podrobnejšia samostatná scéna. Zoznam krajín zameria kameru na súradnice zo súborov hry.
+Modely budov sú štylizované exteriéry pre strategickú mierku. Samostatné grafické stupne HQ, banky, žeriava a diaľnice nerozširujú pravidlá vylepšovania hry.
+Autorstvo a zdroje sú v CREDITS.md. Licencia písma je v DejaVu-LICENSE.txt, knižnice Three.js vo web/three-LICENSE.txt.
+Projekt 47 – HD hranice
+Obrysy mapy a kliknutia na územia používajú spoločné polygóny zo súboru data/atlas/borders50.json. Zoznam krajín aj ekonomické dáta ostali pôvodné. Hranice sú zjednodušené pre hernú mierku, bez katastrálnej presnosti. Malé ostrovy sú redukované. Prekreslenie geografických obrysov môže ovplyvniť výber krajiny pri hranici a pobreží v porovnaní s pôvodnou verziou.
+
+Zdroj zemepisných obrysov – Natural Earth, Admin 0 Countries 1:50m, public domain.
+https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_50m_admin_0_countries.geojson
+Výškové dáta ostali pôvodné. Textúra sveta 8192 × 4096 a Karpát 5120 × 5120 má dvojnásobný rozmer v oboch osiach. Hranice sa v Godote kreslia vo veľkosti podľa aktuálneho priblíženia.
+V Godote 4.7 otvor project.godot a po importe spusti hru. Zvoľ Mapa → 3D skúška. Na začiatku môže editor pri importe HD textúr vyžadovať viac pamäte.

@@ -46,7 +46,7 @@ func _ready() -> void:
 	pin.toggled.connect(func(on): pin.text = "Pripnuté" if on else "Pripnúť")
 	head.add_child(pin)
 	var close := preload("res://scripts/ui/hud_button.gd").new()
-	close.text = "✕"
+	close.text = "×"
 	close.name = "CloseResources"
 	close.tooltip_text = "Zavrieť · Esc"
 	Chrome.button(close)
@@ -69,7 +69,7 @@ func _ready() -> void:
 	legend.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.add_child(legend)
 	clear_button = preload("res://scripts/ui/hud_button.gd").new()
-	clear_button.text = "Klikni na surovinu → zvýrazni tvoje firmy na Atlase"
+	clear_button.text = "Výberom suroviny zvýrazníš svoje firmy na mape"
 	clear_button.clip_text = true
 	Chrome.button(clear_button)
 	clear_button.pressed.connect(func(): select_resource(""))
@@ -87,7 +87,7 @@ func _ready() -> void:
 	var n := 0
 	for group_name in Data.GROUPS:
 		var button := preload("res://scripts/ui/hud_button.gd").new()
-		button.text = group_name+"  ▾"
+		button.text = group_name+("  -" if n<2 else "  +")
 		button.icon = Goods.icon(icons[n])
 		button.expand_icon = true
 		button.add_theme_constant_override("icon_max_width",22)
@@ -101,7 +101,7 @@ func _ready() -> void:
 		items.visible = button.button_pressed
 		list.add_child(items)
 		groups[group_name] = {"button":button,"items":items}
-		button.toggled.connect(func(on): items.visible=on; button.text=group_name+("  ▾" if on else "  ▸"))
+		button.toggled.connect(func(on): items.visible=on; button.text=group_name+("  -" if on else "  +"))
 		for cid in Data.GROUPS[group_name]: _row(items,cid)
 		n += 1
 	host.win_mgr.register(self,"resources",default_rect,45,Vector2(320,270))
@@ -125,6 +125,13 @@ func _row(parent: Container, cid: String) -> void:
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.custom_minimum_size = Vector2(0,78)
 	Chrome.button(b)
+	var selected := Chrome.frame()
+	selected.bg_color = Color("304144")
+	selected.border_color = Chrome.GOLD
+	selected.set_border_width_all(1)
+	selected.border_width_left = 4
+	for state in ["pressed","hover_pressed"]:
+		b.add_theme_stylebox_override(state, selected)
 	parent.add_child(b)
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -226,7 +233,7 @@ func select_resource(cid: String) -> void:
 	for key in row_controls: row_controls[key].button.set_pressed_no_signal(key==cid)
 	var roles: Dictionary = Data.roles(cid) if cid!="" else {}
 	host.map.set_resource_focus(cid,roles)
-	clear_button.text = "Zrušiť zvýraznenie: %s · %d firiem" % [str(DataLoader.commodity(cid).get("name",cid)),roles.size()] if cid!="" else "Klikni na surovinu → zvýrazni tvoje firmy na Atlase"
+	clear_button.text = "Zrušiť zvýraznenie: %s · %d firiem" % [str(DataLoader.commodity(cid).get("name",cid)),roles.size()] if cid!="" else "Výberom suroviny zvýrazníš svoje firmy na mape"
 	clear_button.tooltip_text = clear_button.text+("\nZvýraznenie je viditeľné iba na Atlas mape." if not host.map.atlas else "")
 
 func refresh() -> void:

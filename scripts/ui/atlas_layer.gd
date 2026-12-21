@@ -15,6 +15,7 @@ func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	var terrain_material := ShaderMaterial.new()
 	terrain_material.shader = preload("res://scripts/ui/atlas_terrain.gdshader")
+	terrain_material.set_shader_parameter("political",preload("res://assets/atlas/political.png"))
 	material = terrain_material
 	set_process(true)
 
@@ -112,6 +113,7 @@ func _draw() -> void:
 		_world = TEX.load_tex("res://assets/atlas/world.jpg")
 	var a = map._to_screen(Vector2.ZERO)
 	var b = map._to_screen(Vector2(mw - 1.0, mh - 1.0))
+	(material as ShaderMaterial).set_shader_parameter("world_rect",Vector4(a.x,a.y,b.x-a.x,b.y-a.y))
 	if _world:
 		draw_texture_rect(_world, Rect2(a, b - a), false)
 	var px_deg = (b.x - a.x) / 360.0
