@@ -362,6 +362,8 @@ func _install_atlas(world: Node3D) -> bool:
 		if u%40==0 and w%40==0:
 			_heights[z*513+x] = v.y*1.35
 	world.add_child(model)
+	_init_globe(world)
+	model.visible=_surface==null
 	_prepare_boundaries()
 	_countries_ready = true
 	return true
@@ -373,6 +375,13 @@ func _mesh_point(p: Vector2) -> Vector2:
 	return Vector2(p.x * (mw - 1.0) / mw, p.y * (mh - 1.0) / mh)
 
 func _height(p: Vector2) -> float:
+	if _surface:
+		var uv := (p/Vector2(1439,719)).clamp(Vector2.ZERO,Vector2(.999999,.999999))
+		var coord := Vector2i(uv*Vector2(24,12))
+		if _camera and _camera.size<=30 and _textures.has(coord):
+			return maxf(0,TerrainSystem.relief.describe(p).meters)*.00031
+		var ix:=(int(uv.y*3600)*7200+int(uv.x*7200))*2
+		return pow(maxi(0,TerrainSystem.relief.base[ix]-14)/2.5,2)*.00031
 	if _heights.is_empty(): return 0.0
 	var x := clampf(p.x*512.0/1439.0,0,511.9999)
 	var y := clampf(p.y*256.0/719.0,0,255.9999)
@@ -414,3 +423,76 @@ func _cache_path(iso: String, path: PackedVector3Array) -> void:
 	var box := Rect2(Vector2(path[0].x,path[0].z),Vector2.ZERO)
 	for v in path: box=box.expand(Vector2(v.x,v.z))
 	boundaries.append({"iso":iso,"line":path,"bounds":box.grow(3.0)})
+
+var _surface: MeshInstance3D
+var _material: ShaderMaterial
+var _origin := Vector2i(-200,-200)
+var _textures: Dictionary = {}
+var _empty: ImageTexture
+var _probe: Label
+var _last_point := Vector2.INF
+var _last_view := Vector3.INF
+
+func _init_globe(world: Node3D) -> void:
+	var raw: PackedByteArray = TerrainSystem.relief.overview()
+	if raw.size()!=7200*3600*2:return
+	_material = ShaderMaterial.new()
+	_material.shader = preload("res://scripts/ui/world_relief.gdshader")
+	_material.set_shader_parameter("overview", ImageTexture.create_from_image(Image.create_from_data(7200,3600,false,Image.FORMAT_RG8,raw)))
+	for name in ["natural","political","Tatry","Karpaty"]:
+		_material.set_shader_parameter(name.to_lower(),load("res://assets/atlas/"+name+(".png" if name=="political" else ".jpg")))
+	_empty=ImageTexture.create_from_image(Image.create(1,1,false,Image.FORMAT_RG8))
+	var plane:=PlaneMesh.new()
+	plane.subdivide_width=639
+	plane.subdivide_depth=399
+	plane.size=Vector2.ONE
+	_surface=MeshInstance3D.new()
+	_surface.mesh=plane
+	_surface.material_override=_material
+	_surface.extra_cull_margin=10
+	world.add_child(_surface)
+	_probe=Label.new()
+	_probe.add_theme_font_size_override("font_size",15)
+	_probe.add_theme_color_override("font_color",Color("fff1ce"))
+	_probe.add_theme_color_override("font_outline_color",Color("0f1a22"))
+	_probe.add_theme_constant_override("outline_size",6)
+	_probe.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	_probe.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	add_child(_probe)
+
+func _process(_delta:float) -> void:
+	if not _surface or not _camera:return
+	var center:=Vector2(_camera.position.x,_camera.position.z-600.)
+	var span:=_camera.size
+	var state:=Vector3(center.x,span,center.y)
+	if state!=_last_view:
+		_last_view=state
+		_last_point=Vector2.INF
+		_surface.scale=Vector3(span*1.82,1.,span*1.16+4.)
+		_surface.position=Vector3(center.x,0,center.y+1.)
+		_material.set_shader_parameter("span",span)
+		var start:=Vector2i((center/Vector2(1439,719)*Vector2(24,12)-Vector2(.5,.5)).floor())
+		if span<=30. and start!=_origin:
+			_origin=start
+			_material.set_shader_parameter("first_tile",Vector2(start))
+			var next:={}
+			for k in 4:
+				var pos:=start+Vector2i(k%2,k/2)
+				var tex:ImageTexture=_textures.get(pos)
+				if not tex:tex=TerrainSystem.relief.tile(pos)
+				if not tex:tex=_empty
+				next[pos]=tex
+				_material.set_shader_parameter("a"+str(k),tex)
+			_textures=next
+		_labels.queue_redraw()
+	var mouse:=get_local_mouse_position()
+	if mouse==_last_point:return
+	_last_point=mouse
+	var point:=_ground(mouse)
+	_probe.visible=Rect2(Vector2.ZERO,size).has_point(mouse) and Rect2(0,0,1439,719).has_point(point)
+	if _probe.visible:
+		var info:Dictionary=TerrainSystem.relief.describe(point)
+		_probe.text=str(TerrainSystem.TERRAIN_NAMES[info.kind])
+		if info.kind not in ["sea","lake","river"]:
+			_probe.text+="   ·   pod hladinou mora" if info.meters<0 else "   ·   približne %d m n. m." % info.meters
+		_probe.position=Vector2(size.x-_probe.get_minimum_size().x-25,size.y-44)

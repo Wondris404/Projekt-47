@@ -22,3 +22,8 @@ Zdroj zemepisných obrysov – Natural Earth, Admin 0 Countries 1:50m, public do
 https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_50m_admin_0_countries.geojson
 Výškové dáta ostali pôvodné. Textúra sveta 8192 × 4096 a Karpát 5120 × 5120 má dvojnásobný rozmer v oboch osiach. Hranice sa v Godote kreslia vo veľkosti podľa aktuálneho priblíženia.
 V Godote 4.7 otvor project.godot a po importe spusti hru. Zvoľ Mapa → 3D skúška. Na začiatku môže editor pri importe HD textúr vyžadovať viac pamäte.
+
+## Svet • 3D terrain and gameplay masks
+NOAA National Centers for Environmental Information (2022). ETOPO 2022 15 Arc-Second Global Relief Model, surface elevation. https://doi.org/10.25921/fd45-gt74
+Natural Earth, public domain. 1:10m land, lakes, rivers and lake centerlines, 1:50m Admin 0 countries (Australia). https://www.naturalearthdata.com/
+Heights are quantized and generalized. Terrain classes, rendering, vegetation and seasonal snow appearance are game approximations.

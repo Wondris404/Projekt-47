@@ -145,6 +145,8 @@ func _ready() -> void:
 			for i in 20000:
 				sum += MarketSystem._distance_cache.distance(str(ids[i % ids.size()]), str(ids[(i * 7 + 1) % ids.size()]), -1.0)
 			print("P47_BENCH_DISTANCE direct_ms=%.2f cache_ms=%.2f sum=%.1f" % [direct_us / 1000.0, (Time.get_ticks_usec() - started) / 1000.0, sum])
+		elif args.size() > 0 and str(args[0]) == "world_unit":
+			exit_code = load("res://tests/terrain_world.gd").new().run()
 		elif args.size() > 0 and str(args[0]) == "border_pick_unit":
 			exit_code = load("res://tests/border_pick.gd").new().run(map)
 		elif args.size() > 0 and str(args[0]) == "uitest":

@@ -53,7 +53,7 @@ func _draw() -> void:
 		for city in map_view._cities:
 			if camera.size > 66 and not city.capital: continue
 			var wp: Vector2 = city.pos
-			var screen: Vector2 = camera.unproject_position(Vector3(wp.x, map_view._height(wp)+1.4, wp.y)) * size / Vector2(map_view._viewport.size)
+			var screen: Vector2 = camera.unproject_position(Vector3(wp.x, map_view._height(wp)+.015, wp.y)) * size / Vector2(map_view._viewport.size)
 			if not Rect2(Vector2.ZERO,size).grow(12).has_point(screen): continue
 			if city.capital:
 				var star := PackedVector2Array()
@@ -132,7 +132,10 @@ func _outline(camera: Camera3D) -> void:
 		if not view.intersects(row.bounds): continue
 		var points := PackedVector2Array()
 		for p in row.line:
-			var q: Vector2 = camera.unproject_position(p)*ratio
+			var loc:Vector3=p
+			if camera.size<=30 and view.has_point(Vector2(loc.x,loc.z)):
+				loc.y=map_view._height(Vector2(loc.x,loc.z))
+			var q: Vector2 = camera.unproject_position(loc)*ratio
 			if points.is_empty() or points[-1].distance_squared_to(q)>0.20:
 				points.append(q)
 		if points.size()<2: continue

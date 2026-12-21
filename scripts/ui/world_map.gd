@@ -2130,3 +2130,13 @@ func _draw_products() -> void:
 		var tt = "Kam skončili výrobky: %s" % str(f.get("name", ""))
 		draw_string_outline(label_font, Vector2(12, size.y - 14), tt, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 3, UiPalette.OUTLINE)
 		draw_string(label_font, Vector2(12, size.y - 14), tt, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.35, 0.85, 1.0))
+
+func _get_tooltip(at_position:Vector2) -> String:
+	var p:=_to_world(at_position)
+	if not Rect2(0,0,1439,719).has_point(p):
+		return ""
+	var info:Dictionary=TerrainSystem.relief.describe(p)
+	var caption:=str(TerrainSystem.TERRAIN_NAMES[info.kind])
+	if info.kind not in ["sea","lake","river"]:
+		caption+="  ·  pod hladinou mora" if info.meters<0 else "  ·  približne %d m n. m." % info.meters
+	return caption if tooltip_text.is_empty() else tooltip_text+"\n"+caption

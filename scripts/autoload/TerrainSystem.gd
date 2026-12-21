@@ -5,8 +5,9 @@ extends Node
 
 const RES_NAMES = {"coal": "Uhlie", "iron": "Železná ruda", "copper": "Meď", "oil": "Ropa", "gas": "Zemný plyn", "farmland": "Úrodná pôda"}
 const RES_COLORS = {"coal": Color(0.25, 0.25, 0.25), "iron": Color(0.70, 0.35, 0.20), "copper": Color(0.85, 0.55, 0.25), "oil": Color(0.10, 0.10, 0.12), "gas": Color(0.45, 0.70, 0.95), "farmland": Color(0.75, 0.80, 0.30)}
-const TERRAIN_NAMES = {"plains": "Nížina", "forest": "Les", "hills": "Pahorkatina", "mountains": "Hory", "desert": "Púšť", "tundra": "Tundra", "urban": "Mesto"}
-const TERRAIN_COLORS = {"plains": Color(0.42, 0.52, 0.28), "forest": Color(0.20, 0.36, 0.18), "hills": Color(0.50, 0.45, 0.30), "mountains": Color(0.55, 0.52, 0.50), "desert": Color(0.78, 0.68, 0.42), "tundra": Color(0.72, 0.76, 0.78), "urban": Color(0.95, 0.55, 0.15)}
+var relief = preload("res://scripts/autoload/relief_data.gd").new()
+const TERRAIN_NAMES = {"sea":"More","lake":"Jazero","river":"Rieka","plains": "Nížina", "forest": "Les", "hills": "Pahorkatina", "mountains": "Hory", "desert": "Púšť", "tundra": "Tundra", "urban": "Mesto"}
+const TERRAIN_COLORS = {"sea":Color("1a4163"),"lake":Color("316e96"),"river":Color("56abcb"),"plains": Color(0.42, 0.52, 0.28), "forest": Color(0.20, 0.36, 0.18), "hills": Color(0.50, 0.45, 0.30), "mountains": Color(0.55, 0.52, 0.50), "desert": Color(0.78, 0.68, 0.42), "tundra": Color(0.72, 0.76, 0.78), "urban": Color(0.95, 0.55, 0.15)}
 # odvetvie -> potrebne nalezisko ("" = nevyzaduje)
 const NEEDS_DEPOSIT = {"coal_mine": "coal", "iron_mine": "iron", "copper_mine": "copper", "oil_well": "oil", "gas_well": "gas", "wheat_farm": "farmland"}
 const SEA_DEPOSIT = {"offshore_oil_rig": "oil", "offshore_gas_rig": "gas", "fpso": "oil"}
@@ -136,6 +137,7 @@ func deposits(iso: String) -> Array:
 			if bad:
 				continue
 			var t = terrain_at(p, iso)
+			if t in ["sea","lake","river"]:continue
 			if res == "farmland" and t in ["mountains", "desert", "tundra"]:
 				continue
 			out.append({"res": res, "pos": p, "r": DEPOSIT_R, "iso": iso})
@@ -150,8 +152,10 @@ func deposit_at(iso: String, wp: Vector2, res: String = "") -> Dictionary:
 	return {}
 
 func terrain_at(wp: Vector2, iso: String = "") -> String:
-	if iso != "" and not urban_at(iso, wp).is_empty():
-		return "urban"
+	var geo: String = relief.describe(wp).kind
+	if geo in ["sea","lake","river"]:return geo
+	if iso != "" and not urban_at(iso,wp).is_empty():return "urban"
+	if geo in ["mountains","hills"]:return geo
 	var lat = abs(lat_of(wp))
 	var n = _noise.get_noise_2d(wp.x, wp.y)
 	if lat > 64.0:
@@ -162,10 +166,6 @@ func terrain_at(wp: Vector2, iso: String = "") -> String:
 		dry = float(c.get("fuel_export_share", 0.0)) * 0.6 - float(c.get("agri_share", 0.05)) * 2.0
 	if lat > 14.0 and lat < 34.0 and n + dry > 0.05:
 		return "desert"
-	if n > 0.35:
-		return "mountains"
-	if n > 0.15:
-		return "hills"
 	if n < -0.2:
 		return "forest"
 	return "plains"
@@ -173,6 +173,12 @@ func terrain_at(wp: Vector2, iso: String = "") -> String:
 # kind = industry id (cafe, finance_office, bank, coal_mine...). Vrati {ok, reason}.
 func can_place(ind_id: String, iso: String, wp: Vector2) -> Dictionary:
 	var city = urban_at(iso, wp)
+	var geo: String = relief.describe(wp).kind
+	if SEA_DEPOSIT.has(ind_id):return _sea_place(ind_id,iso,wp)
+	if geo in ["lake","sea","river"] and ind_id!="cargo_port" and DataLoader.industries.get(ind_id,{}).get("zone","")!="port":
+		return {"ok":false,"reason":"Na vode sa tu nedá stavať. Vyber pevninu."}
+	if geo=="mountains" and ind_id in ["airport","wheat_farm"]:
+		return {"ok":false,"reason":"Na túto stavbu vyber rovnejší terén."}
 	if ind_id in URBAN_ONLY:
 		if city.is_empty():
 			return {"ok": false, "reason": "%s sa dá postaviť len v meste (oranžové kruhy)." % _ind_name(ind_id)}
@@ -202,8 +208,6 @@ func can_place(ind_id: String, iso: String, wp: Vector2) -> Dictionary:
 		if _near_city(iso, wp, 2.5, 0.0).is_empty():
 			return {"ok": false, "reason": "%s musí byť pri meste (prístav, sklady, doprava). Klikni blízko mesta." % _ind_name(ind_id)}
 		return {"ok": true, "reason": ""}
-	if SEA_DEPOSIT.has(ind_id):
-		return _sea_place(ind_id, iso, wp)
 	if ind_id in ["nuclear_plant", "power_coal", "gas_plant", "chem_plant", "steel_mill", "oil_refinery", "gas_works"] and not city.is_empty():
 		return {"ok": false, "reason": "%s nemôže stáť v meste %s (bezpečnosť, hluk). Klikni mimo mesta." % [_ind_name(ind_id), str(city.name)]}
 	var need = str(NEEDS_DEPOSIT.get(ind_id, ""))
@@ -242,7 +246,7 @@ func valid_spots(ind_id: String, iso: String) -> Array:
 	return out
 
 func _sea_place(ind_id: String, iso: String, wp: Vector2) -> Dictionary:
-	if inside(iso, wp):
+	if relief.describe(wp).kind != "sea" or inside(iso, wp):
 		return {"ok": false, "reason": "%s patrí na more pri pobreží, nie na súš." % _ind_name(ind_id)}
 	if not _near_coast(iso, wp):
 		return {"ok": false, "reason": "%s musí byť tesne pri pobreží." % _ind_name(ind_id)}
