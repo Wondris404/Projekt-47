@@ -1,0 +1,96 @@
+name: Linux demo package
+
+on:
+  pull_request:
+    paths:
+      - 'export_presets.cfg'
+      - '.github/workflows/linux-demo.yml'
+      - 'scripts/**'
+      - 'assets/**'
+      - 'data/**'
+      - 'scenes/**'
+      - 'ui/**'
+      - 'project.godot'
+      - 'README.md'
+  push:
+    branches: [main]
+    paths:
+      - 'export_presets.cfg'
+      - '.github/workflows/linux-demo.yml'
+      - 'scripts/**'
+      - 'assets/**'
+      - 'data/**'
+      - 'scenes/**'
+      - 'ui/**'
+      - 'project.godot'
+      - 'README.md'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linux-demo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and verify Godot and export templates
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl --fail --location --retry 3 --output godot.zip https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          curl --fail --location --retry 3 --output templates.tpz https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_export_templates.tpz
+          echo "cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  godot.zip" | sha256sum --check
+          echo "f298490b8d44d934be425a5a65a51bf15f422428b229a06a6e11d9ffea248011  templates.tpz" | sha256sum --check
+          unzip -q godot.zip -d godot-bin
+          chmod +x godot-bin/Godot_v4.7.2-stable_linux.x86_64
+          unzip -q templates.tpz -d templates
+          template_dir="$RUNNER_TEMP/p47-user-data/godot/export_templates/4.7.2.stable"
+          mkdir -p "$template_dir"
+          cp -a templates/templates/. "$template_dir/"
+          echo "$RUNNER_TEMP/godot-bin" >> "$GITHUB_PATH"
+          echo "XDG_DATA_HOME=$RUNNER_TEMP/p47-user-data" >> "$GITHUB_ENV"
+          echo "XDG_CONFIG_HOME=$RUNNER_TEMP/p47-user-config" >> "$GITHUB_ENV"
+          echo "XDG_CACHE_HOME=$RUNNER_TEMP/p47-user-cache" >> "$GITHUB_ENV"
+      - name: Import and export
+        shell: bash
+        run: |
+          set -euo pipefail
+          Godot_v4.7.2-stable_linux.x86_64 --headless --editor --path . --import
+          mkdir -p build
+          Godot_v4.7.2-stable_linux.x86_64 --headless --path . --export-release Linux build/Projekt-47.x86_64
+          test -x build/Projekt-47.x86_64
+      - name: Verify exported game in isolated data directory
+        shell: bash
+        run: |
+          set -euo pipefail
+          export XDG_DATA_HOME="$RUNNER_TEMP/p47-export-user"
+          export XDG_CONFIG_HOME="$RUNNER_TEMP/p47-export-config"
+          export XDG_CACHE_HOME="$RUNNER_TEMP/p47-export-cache"
+          mkdir -p "$XDG_DATA_HOME" "$XDG_CONFIG_HOME" "$XDG_CACHE_HOME"
+          ./build/Projekt-47.x86_64 --headless -- profile_sim | tee "$RUNNER_TEMP/export-smoke.log"
+          grep -q '^P47_PHASE_DONE .*days=10' "$RUNNER_TEMP/export-smoke.log"
+          if grep -q '^SCRIPT ERROR:' "$RUNNER_TEMP/export-smoke.log"; then
+            echo 'Exported game reported a script error'
+            exit 1
+          fi
+      - name: Prepare package
+        shell: bash
+        run: |
+          cat > build/CITAJ-MA.txt << 'EOF'
+          Projekt-47 – skúšobná verzia pre Linux x86_64.
+          Spustenie: chmod +x Projekt-47.x86_64 && ./Projekt-47.x86_64
+          Potrebuje X11 alebo XWayland, OpenGL 3 a fontconfig.
+          Hra ukladá pozície do priečinka používateľských dát Godotu.
+          Ide o skúšobnú verziu; chyby a kroky na ich zopakovanie nahláste autorovi.
+          EOF
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Projekt-47-Linux
+          path: |
+            build/Projekt-47.x86_64
+            build/CITAJ-MA.txt
+          if-no-files-found: error
+          retention-days: 30

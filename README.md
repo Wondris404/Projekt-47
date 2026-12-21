@@ -35,6 +35,17 @@ Pri výbere **viacerých** starých inštalácií ich skript automaticky nezluč
 
 Starý príkaz `tools/install-windows.ps1` zostáva zachovaný kvôli spätnej kompatibilite, ale vytvára vždy **novú** inštaláciu. Pre bežných hráčov používajte nový príkaz vyššie.
 
+## Linux
+
+Linuxový balík je jeden súbor `Projekt-47.x86_64`. Herné skripty a dáta sú vnútri, rovnako ako pri Windows EXE. Windows aktualizátor tento súbor nestiahne.
+
+```bash
+chmod +x Projekt-47.x86_64
+./Projekt-47.x86_64
+```
+
+Potrebuje bežnú plochu: X11 alebo XWayland, OpenGL 3 a fontconfig. Uložené pozície idú do Godot priečinka `user://`, oddelene od Windows. Preset v Godot 4.7.2 sa volá **Linux** a exportuje `build/Projekt-47.x86_64`.
+
 ## Ovládanie na mape
 
 Na lište nad mapou (súbor `scripts/main.gd`) sú okrem iného tieto tlačidlá:
