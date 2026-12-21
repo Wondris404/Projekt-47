@@ -137,6 +137,11 @@ func capture_after() -> void:
 	check("build_menu",deck.groups[0].visible)
 	await shot("commands")
 	deck._dismiss()
+	await click(bar.ledger.get_global_rect().get_center())
+	check("overview_open",bar.more.visible)
+	await shot("ledger")
+	await click(bar.ledger.get_global_rect().get_center())
+	check("overview_closed",not bar.more.visible)
 	var hover := InputEventMouseMotion.new()
 	hover.position = bar.cards.worth.panel.get_global_rect().get_center()
 	hover.global_position = hover.position

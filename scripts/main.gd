@@ -380,9 +380,9 @@ func _build_play() -> void:
 	margin.add_child(top_shell)
 	margin.move_child(top_shell,-1)
 	speed_bar.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	speed_bar.offset_top = 8
-	speed_bar.offset_left = 12
-	speed_bar.offset_right = -12
+	speed_bar.offset_top = 0
+	speed_bar.offset_left = 0
+	speed_bar.offset_right = 0
 	var side_slot = Control.new()  # JUAN9: ovladaci panel je VLAVO (vlozi sa sem nizsie)
 	split.add_child(side_slot)
 	var map_shell = PanelContainer.new()
