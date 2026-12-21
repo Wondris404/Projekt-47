@@ -2,7 +2,7 @@ extends Control
 # All entries are the original game buttons, including their signals and toggle states.
 const Metal = preload("res://scripts/ui/instrument.gd")
 const DeckSkin = preload("res://scripts/ui/strategic_skin.gd")
-var dock := VBoxContainer.new()
+var dock := HBoxContainer.new()
 var groups: Array[Control] = []
 var tabs: Array[Button] = []
 var entries: Array[Button] = []
@@ -19,7 +19,10 @@ func install(panel: Button, exchange: Button, portfolio: Button, news: Button, s
 	pipe = builds[1]
 	var base := PanelContainer.new()
 	base.name = "CommandDeck"
-	base.add_theme_stylebox_override("panel",Metal.surface())
+	var housing := Metal.surface()
+	housing.content_margin_top=2
+	housing.content_margin_bottom=3
+	base.add_theme_stylebox_override("panel",housing)
 	add_child(base)
 	base.add_child(dock)
 	dock.add_theme_constant_override("separation",1)
@@ -37,17 +40,27 @@ func _entry(b: Button, art: String, caption: String) -> void:
 	if b.get_parent(): b.get_parent().remove_child(b)
 	DeckSkin.button(b)
 	Metal.key(b)
-	b.icon = Metal.glyph(art)
-	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	b.add_theme_font_override("font",Metal.SERIF)
-	b.add_theme_font_size_override("font_size",15)
-	b.add_theme_constant_override("h_separation",12)
+	var cap := AtlasTexture.new()
+	cap.atlas = preload("res://assets/ui/dunaj/keys.png")
+	cap.region = Rect2(entries.size()*320,0,320,240)
+	cap.filter_clip = true
+	b.icon = cap
+	b.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	b.expand_icon = true
+	b.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	b.vertical_icon_alignment = VERTICAL_ALIGNMENT_CENTER
-	b.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	b.add_theme_constant_override("icon_max_width",42)
-	b.add_theme_constant_override("v_separation",0)
+	b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+	b.add_theme_constant_override("v_separation",1)
+	b.add_theme_font_size_override("font_size",11)
+	for key in ["normal","hover","pressed","hover_pressed","focus"]:
+		var style := StyleBoxFlat.new()
+		style.set_content_margin_all(1)
+		style.content_margin_bottom = 3
+		style.bg_color = Color("101115") if key=="normal" else Color("624322")
+		style.border_width_bottom = 3
+		style.border_color = Color("0d0e10") if key=="normal" else Color("ffbf55")
+		b.add_theme_stylebox_override(key,style)
+		b.add_theme_color_override("icon_"+key+"_color",Color.WHITE if key=="normal" else Color(1.35,1.22,1.04))
 	b.text = caption
 	if b.tooltip_text.is_empty(): b.tooltip_text = caption
 	b.custom_minimum_size = Vector2(98,72)
@@ -106,17 +119,16 @@ func _input(event: InputEvent) -> void:
 
 func _fit() -> void:
 	var base := get_node("CommandDeck") as PanelContainer
-	var small := size.x < 860
+	var small := size.x < 970
 	for b in entries:
 		if not b.has_meta("caption"): b.set_meta("caption",b.text)
 		b.text = "" if small else str(b.get_meta("caption"))
-		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER if small else HORIZONTAL_ALIGNMENT_LEFT
-		b.custom_minimum_size = Vector2(42 if small else 132,clampf((size.y-175)/7,31,49))
-		b.add_theme_constant_override("icon_max_width",21)
+		b.custom_minimum_size = Vector2(49 if small else 68,38 if small else 55)
+		b.add_theme_constant_override("icon_max_width",47 if small else 50)
 	base.size = base.get_combined_minimum_size()
-	base.position = Vector2(-2,clampf((size.y-base.size.y)*.45,86,180))
+	base.position = Vector2(111 if size.x>=820 else 0,38) if small else Vector2(116,38)
 	if active >= 0:
 		var g := groups[active]
 		g.size = g.get_combined_minimum_size()
-		var y := tabs[active].global_position.y - global_position.y
-		g.position = Vector2(base.size.x+3,clampf(y-3,72,maxf(72,size.y-g.size.y-6)))
+		var x := tabs[active].global_position.x-global_position.x
+		g.position = Vector2(clampf(x-6,0,maxf(0,size.x-g.size.x)),base.position.y+base.size.y)

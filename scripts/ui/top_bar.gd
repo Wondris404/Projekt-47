@@ -40,8 +40,8 @@ func _ready() -> void:
 	first.add_theme_constant_override("separation",0)
 	add_child(first)
 	for p in [economy,region,clock_shell,more]:
-		p.add_theme_stylebox_override("panel",Metal.surface() if p==more else Metal.plate("none"))
-		p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		p.add_theme_stylebox_override("panel",Metal.surface())
+		p.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	first.add_child(economy)
 	finance = HBoxContainer.new()
 	economy.add_child(finance)
@@ -66,18 +66,18 @@ func _ready() -> void:
 	region.add_child(place)
 	standard.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	standard.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	standard.custom_minimum_size = Vector2(58,40)
+	standard.custom_minimum_size = Vector2(100,67)
 	standard.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	banner.add_child(standard)
 	country_name.add_theme_font_override("font",preload("res://scripts/ui/atlas_style.gd").country_font())
-	country_name.add_theme_font_size_override("font_size",16)
+	country_name.add_theme_font_size_override("font_size",12)
 	country_name.add_theme_color_override("font_color",Color("ffebbf"))
-	country_name.custom_minimum_size.x = 125
+	country_name.custom_minimum_size.x = 102
 	country_name.clip_text = true
 	country_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	country_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	place.add_child(country_name)
-	place.add_child(energy_slot)
+	banner.add_child(country_name)
+	finance.add_child(energy_slot)
 	var right_space := first.add_spacer(false)
 	right_space.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	first.add_child(clock_shell)
@@ -99,7 +99,7 @@ func _ready() -> void:
 	date_row.add_theme_constant_override("separation",10)
 	clock_box.add_child(date_row)
 	clock_box.add_theme_constant_override("separation",1)
-	date_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	date_row.add_child(Chrome.badge(Chrome.mark("clock"),Color("283435"),22))
 	date_label = Label.new()
 	date_label.text = "01.01.2024"
 	date_label.add_theme_font_size_override("font_size",15)
@@ -135,8 +135,8 @@ func _ready() -> void:
 	resources_button.text = ""
 	resources_button.icon = Metal.glyph("energy")
 	resources_button.expand_icon = true
-	resources_button.add_theme_constant_override("icon_max_width",21)
-	resources_button.custom_minimum_size = Vector2(38,40)
+	resources_button.add_theme_constant_override("icon_max_width",17)
+	resources_button.custom_minimum_size = Vector2(30,24)
 	resources_button.toggle_mode = true
 	resources_button.tooltip_text = "Suroviny a energia · Výroba, spotreba, sklady a elektrická bilancia tvojich firiem"
 	Chrome.button(resources_button)
@@ -147,7 +147,6 @@ func _ready() -> void:
 	credit_label.visible = false
 	add_child(credit_label)
 	resized.connect(_layout)
-	first.resized.connect(queue_redraw)
 	GameState.day_passed.connect(_on_day)
 	_layout()
 
@@ -172,13 +171,13 @@ func _metric(parent: Container, spec: Array, width: int) -> void:
 	var panel := preload("res://scripts/ui/hud_metric.gd").new()
 	panel.name = "Metric_"+spec[0]
 	var well := StyleBoxFlat.new()
-	well.bg_color = Color.TRANSPARENT
-	well.border_width_right = 0
+	well.bg_color = Color("15161a")
+	well.border_width_right = 1
 	well.border_color = Color("605746")
-	well.content_margin_left = 5
-	well.content_margin_right = 5
+	well.content_margin_left = 3
+	well.content_margin_right = 3
 	panel.add_theme_stylebox_override("panel",well)
-	panel.custom_minimum_size = Vector2(width+12,44)
+	panel.custom_minimum_size = Vector2(width,24)
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	parent.add_child(panel)
@@ -186,13 +185,13 @@ func _metric(parent: Container, spec: Array, width: int) -> void:
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_theme_constant_override("separation",3)
 	panel.add_child(row)
-	var texture: Texture2D = null
+	var texture: Texture2D = Chrome.art("coin") if spec[0]=="cash" else Chrome.icon("../metal/m_"+str(spec[0]))
 	var stamp := TextureRect.new()
 	stamp.texture = texture
 	stamp.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	stamp.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	stamp.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	stamp.custom_minimum_size = Vector2(8,16)
+	stamp.custom_minimum_size = Vector2(19,19)
 	stamp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(stamp)
 	var texts := VBoxContainer.new()
@@ -201,17 +200,16 @@ func _metric(parent: Container, spec: Array, width: int) -> void:
 	texts.add_theme_constant_override("separation",0)
 	row.add_child(texts)
 	var title := Label.new()
-	title.text = str(spec[1])
-	title.add_theme_font_size_override("font_size",11)
+	title.text = str(spec[1]).to_upper()
+	title.add_theme_font_size_override("font_size",10)
 	title.add_theme_color_override("font_color",Chrome.MUTED)
 	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	texts.add_child(title)
-	title.visible = true
+	title.visible = false
 	var value := Label.new()
 	value.text = "—"
-	value.add_theme_font_size_override("font_size",17 if spec[0]=="cash" else 14)
-	value.add_theme_font_override("font",Metal.SERIF)
-	value.clip_text = false
+	value.add_theme_font_size_override("font_size",14 if parent == finance else 12)
+	value.clip_text = parent == status
 	if parent == status: value.custom_minimum_size.x = 39
 	value.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	texts.add_child(value)
@@ -228,16 +226,22 @@ func _metric(parent: Container, spec: Array, width: int) -> void:
 
 func _layout() -> void:
 	if first == null: return
-	country_name.visible = size.x>=1110
+	country_name.visible = size.x>=970
 	region.tooltip_text = country_name.text
 	standard.visible = size.x>=820
 	first.vertical = size.x<730
 	for key in ["cash","debt","worth"]:
-		cards[key].panel.custom_minimum_size.x = (132 if size.x>=1110 else 96)
 		cards[key].panel.get_child(0).get_child(0).visible = size.x>=900
 	region.visible = true
-	more.visible = ledger.button_pressed
-	status.custom_minimum_size.x = minf(580,maxf(120,size.x-40))
+	var wide := size.x >= 1240
+	ledger.visible = not wide
+	if wide and more.get_parent() != first:
+		more.reparent(first,false)
+		first.move_child(more,2)
+	elif not wide and more.get_parent() == first:
+		more.reparent(self,false)
+	more.visible = wide or ledger.button_pressed
+	status.custom_minimum_size.x = 476 if wide else minf(330,maxf(120,size.x-28))
 	clock_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL if first.vertical else Control.SIZE_SHRINK_END
 
 func _on_day(_day: int) -> void:
@@ -262,7 +266,7 @@ func refresh() -> void:
 		var value := float(trends.current.get(key,0))
 		card.value.text = Data.compact(value,card.money)
 		var change := float(trends.delta.get(key,0))
-		var col := Color("f6ce83") if key=="cash" else Chrome.TEXT
+		var col := Chrome.TEXT
 		if trends.delta.has(key) and not is_zero_approx(change):
 			col = Chrome.UP if (change>0) != (key=="debt") else Chrome.DOWN
 		card.arrow.texture = Chrome.mark("up" if change>0 else ("down" if change<0 else "steady")) if trends.delta.has(key) else null
@@ -295,14 +299,6 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and not more.get_global_rect().has_point(event.position) and not ledger.get_global_rect().has_point(event.position):
 		ledger.button_pressed = false
 
-var stock := Metal.surface()
-
+var spine := Metal.surface()
 func _draw() -> void:
-	var h := first.size.y
-	draw_style_box(stock,Rect2(0,-5,size.x,h+10))
-
-	draw_line(Vector2(0,h+6),Vector2(size.x,h+6),Color("08111290"),3)
-	for node in [economy,clock_shell]:
-		var x: float = node.position.x
-		draw_line(Vector2(x,8),Vector2(x,h-8),Color("90774a"))
-		draw_colored_polygon(PackedVector2Array([Vector2(x-3,h/2),Vector2(x,h/2-5),Vector2(x+3,h/2),Vector2(x,h/2+5)]),Color("dab77a"))
+	draw_style_box(spine,Rect2(0,0,size.x,39))
