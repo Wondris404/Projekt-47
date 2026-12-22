@@ -5137,7 +5137,7 @@ func _mouse(btn: bool, pressed: bool, pos: Vector2) -> void:
 		ev.button_mask = MOUSE_BUTTON_MASK_LEFT
 	ev.position = pos
 	ev.global_position = pos
-	get_viewport().push_input(ev)
+	get_viewport().push_input(ev, true)  # Positions are already in viewport coordinates.
 
 func _drag(from: Vector2, to: Vector2) -> void:
 	_mouse(false, false, from)
