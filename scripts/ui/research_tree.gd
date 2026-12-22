@@ -31,5 +31,7 @@ func _draw() -> void:
 			col = UiPalette.OK
 		elif str(research.get("id", "")) == str(row.get("id", "")):
 			col = UiPalette.ACCENT_DIM
-		draw_rect(Rect2(p, Vector2(56, 22)), col)
-		draw_rect(Rect2(p, Vector2(56, 22)), UiPalette.ACCENT, false, 1.0)
+		draw_rect(Rect2(p, Vector2(64, 36)), col)
+		draw_rect(Rect2(p, Vector2(64, 36)), UiPalette.ACCENT, false, 1.0)
+		var nm := str(row.get("name", row.get("id", "")))
+		draw_string(ThemeDB.fallback_font, p + Vector2(2, 22), nm, HORIZONTAL_ALIGNMENT_LEFT, 60, 10, Color(0.96, 0.93, 0.86))

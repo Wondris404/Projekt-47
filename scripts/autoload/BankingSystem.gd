@@ -874,6 +874,60 @@ func request_loan(amount: float, years: int = 5) -> Dictionary:
 	GameState.next_loan += 1
 	return {"ok": true, "reason": "", "cap": cap, "rate": rate, "amount": amount, "payment": pay}
 
+# Štartovací balík je sľub: úver príde aj keď komerčný strop alebo rezervy banky povedia nie.
+# Riziko krajiny (stabilita v risk_premium_for) smie zdvihnúť sadzbu. Chudobnú banku neschudobníme pod nulu.
+func grant_starter_loan(amount: float, years: int = 5) -> Dictionary:
+	update_rates()
+	var iso = str(GameState.player.get("home", ""))
+	var world: Dictionary = GameState.world.get(iso, {})
+	var score = float(GameState.player.get("credit_score", 55.0))
+	var rating = float(world.get("stability", 50.0))
+	var premium = risk_premium_for(score, rating)
+	var base = float(GameState.central.get(iso, {}).get("base_rate", 0.02))
+	var rate = max(0.001, base + premium + Difficulty.rate_add() + PoliticsSystem.rate_bonus())
+	var months = max(years, 1) * 12
+	var r = rate / 12.0
+	var pay = amount / float(months)
+	if r > 0.0000001:
+		var g = pow(1.0 + r, float(months))
+		pay = amount * (r * g) / (g - 1.0)
+	var bank: Dictionary = {}
+	for b in GameState.banks:
+		if b.get("failed", false) or str(b.get("owner", "")) == "player":
+			continue
+		if str(b.get("country", "")) == iso and float(b.get("reserves", 0.0)) + 0.001 >= amount:
+			bank = b
+			break
+	if bank.is_empty():
+		for b in GameState.banks:
+			if b.get("failed", false) or str(b.get("owner", "")) == "player":
+				continue
+			if float(b.get("reserves", 0.0)) + 0.001 >= amount:
+				bank = b
+				break
+	var lender = "starter"
+	if not bank.is_empty():
+		lender = str(bank.get("id", "starter"))
+		bank.reserves = float(bank.reserves) - amount
+		bank.explicit = float(bank.get("explicit", 0.0)) + amount
+	GameState.player.cash = float(GameState.player.cash) + amount
+	GameState.player.loans.append({
+		"id": "L%d" % GameState.next_loan,
+		"lender": lender,
+		"principal": amount,
+		"remaining": amount,
+		"annual_rate": rate,
+		"base_rate": base,
+		"risk_premium": premium,
+		"monthly_payment": pay,
+		"days_left": months * 30,
+		"months_left": months,
+		"missed": 0,
+		"starter": true,
+	})
+	GameState.next_loan += 1
+	return {"ok": true, "reason": "", "rate": rate, "amount": amount, "payment": pay, "lender": lender}
+
 func process_monthly_interest() -> void:
 	for loan in GameState.player.loans:
 		if float(loan.get("remaining", 0.0)) <= 1.0:

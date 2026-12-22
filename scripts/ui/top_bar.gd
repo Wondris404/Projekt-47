@@ -22,6 +22,7 @@ var trends = Data.new()
 var first: BoxContainer
 var finance: HBoxContainer
 var country_name := Label.new()
+var selected_label := Label.new()
 var region := PanelContainer.new()
 var more := PanelContainer.new()
 var ledger := Button.new()
@@ -77,6 +78,15 @@ func _ready() -> void:
 	country_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	country_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	banner.add_child(country_name)
+	selected_label.name = "SelectedCountry"
+	selected_label.visible = false
+	selected_label.add_theme_font_size_override("font_size", 10)
+	selected_label.add_theme_color_override("font_color", Color("d7c7a4"))
+	selected_label.custom_minimum_size.x = 102
+	selected_label.clip_text = true
+	selected_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	selected_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	banner.add_child(selected_label)
 	finance.add_child(energy_slot)
 	var right_space := first.add_spacer(false)
 	right_space.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -236,10 +246,10 @@ func _layout() -> void:
 	var wide := size.x >= 1240
 	ledger.visible = not wide
 	if wide and more.get_parent() != first:
-		more.reparent(first,false)
+		preload("res://scripts/ui/node_drop.gd").reparent(more, first)
 		first.move_child(more,2)
 	elif not wide and more.get_parent() == first:
-		more.reparent(self,false)
+		preload("res://scripts/ui/node_drop.gd").reparent(more, self)
 	more.visible = wide or ledger.button_pressed
 	status.custom_minimum_size.x = 476 if wide else minf(330,maxf(120,size.x-28))
 	clock_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL if first.vertical else Control.SIZE_SHRINK_END
@@ -250,21 +260,36 @@ func _on_day(_day: int) -> void:
 
 func refresh() -> void:
 	if not GameState.running: return
-	var iso := str(GameState.selected_iso)
-	if iso.is_empty(): iso = str(GameState.player.get("home","SK"))
-	if displayed_iso != iso:
-		displayed_iso = iso
-		var path := "res://assets/ui/metal/" + iso + ".png"
+	var home := str(GameState.player.get("home","SK"))
+	var sel := str(GameState.selected_iso)
+	if sel.is_empty(): sel = home
+	if displayed_iso != home:
+		displayed_iso = home
+		var path := "res://assets/ui/metal/" + home + ".png"
 		standard.texture = load(path) if ResourceLoader.exists(path) else null
-		standard.tooltip_text = str(GameState.world.get(iso,{}).get("name_sk",iso))
-		country_name.text = standard.tooltip_text
-		region.tooltip_text = standard.tooltip_text
-		country_name.tooltip_text = standard.tooltip_text
+		var home_name := str(GameState.world.get(home,{}).get("name_sk",home))
+		standard.tooltip_text = home_name
+		country_name.text = home_name
+		country_name.tooltip_text = home_name
+		region.tooltip_text = home_name
+	var sel_name := str(GameState.world.get(sel,{}).get("name_sk",sel))
+	if sel != home:
+		selected_label.text = "Vybrané: " + sel_name
+		selected_label.tooltip_text = sel_name
+		selected_label.visible = true
+	else:
+		selected_label.visible = false
+		selected_label.text = ""
 	trends.sample(Data.values(),GameState.day_index,GameState.state_revision)
 	for key in cards:
 		var card: Dictionary = cards[key]
 		var value := float(trends.current.get(key,0))
-		card.value.text = Data.compact(value,card.money)
+		var overview: bool = card.panel.get_parent() == status
+		if overview:
+			card.value.clip_text = false
+			card.value.text = EconMath.eur(value) if card.money else str(int(round(value)))
+		else:
+			card.value.text = Data.compact(value,card.money)
 		var change := float(trends.delta.get(key,0))
 		var col := Chrome.TEXT
 		if trends.delta.has(key) and not is_zero_approx(change):

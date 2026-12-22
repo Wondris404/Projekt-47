@@ -35,6 +35,7 @@ func setup(p_nick: String, p_gender: String) -> void:
 	gender = p_gender
 
 func _ready() -> void:
+	name = "IntroScene"
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	z_index = 90
@@ -255,6 +256,8 @@ func finish() -> void:
 	if done:
 		return
 	done = true
+	if is_inside_tree():
+		get_tree().root.set_meta("intro_block_pause_frame", Engine.get_process_frames())
 	finished.emit()
 	queue_free()
 
@@ -263,7 +266,7 @@ func _gui_input(event: InputEvent) -> void:
 		finish()
 		accept_event()
 
-func _unhandled_input(event: InputEvent) -> void:
+func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_ESCAPE:
 			finish()

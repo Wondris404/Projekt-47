@@ -22,6 +22,11 @@ var _playtest_runner
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
+	var log_path := "user://logs/godot.log"
+	if FileAccess.file_exists(log_path):
+		var log_file := FileAccess.open(log_path, FileAccess.READ)
+		if log_file:
+			_log_scan_from = log_file.get_length()
 	if _headless():
 		map = WorldMapScript.new()
 		add_child(map)
@@ -160,6 +165,8 @@ func _ready() -> void:
 			return
 		elif args.size() > 0 and str(args[0]) == "economy_bots":
 			exit_code = load("res://tests/economy_bots_trade.gd").new().run()
+		elif args.size() > 0 and str(args[0]) == "m0_probe":
+			exit_code = load("res://tests/m0_probe.gd").new().run()
 		elif args.size() > 0 and str(args[0]) == "playtest_regressions":
 			if map and is_instance_valid(map):
 				remove_child(map)
@@ -689,7 +696,9 @@ func _build_play() -> void:
 	cash_panel.add_child(research_b)
 	for rid in research_button_ids():
 		var rb = Button.new()
-		rb.text = "Výskum: %s" % str(rid)
+		var rname = str(GameState.research_def(str(rid)).get("name", rid))
+		rb.text = "Výskum: %s" % rname
+		rb.tooltip_text = rname
 		rb.pressed.connect(_on_research_id.bind(str(rid)))
 		cash_panel.add_child(rb)
 	var tree = preload("res://scripts/ui/research_tree.gd").new()
@@ -1325,7 +1334,7 @@ func _cheat_console_input(event: InputEvent) -> bool:
 	if k.keycode == KEY_C and k.ctrl_pressed and not k.alt_pressed and GameState.running and not (main_menu and main_menu.visible):
 		var now = Time.get_ticks_msec()
 		_ctrl_c_times.append(now)
-		_ctrl_c_times = _ctrl_c_times.filter(func(t): return now - int(t) <= 1500)
+		_ctrl_c_times = _ctrl_c_times.filter(func(t): return now - int(t) <= 2500)
 		if _ctrl_c_times.size() >= 3:
 			_ctrl_c_times.clear()
 			_cheat_console_toggle()
@@ -1335,12 +1344,18 @@ func _cheat_console_input(event: InputEvent) -> bool:
 			return true  # Ctrl+C v konzole len počíta, nekopíruje
 	return cheat_console != null and cheat_console.visible
 
+var _log_scan_from: int = 0
+
 func _dev_error_text() -> String:
 	var out: Array = dev_errors.duplicate()
 	var path = "user://logs/godot.log"
 	if FileAccess.file_exists(path):
 		var f = FileAccess.open(path, FileAccess.READ)
 		if f:
+			if _log_scan_from > 0 and _log_scan_from < f.get_length():
+				f.seek(_log_scan_from)
+			elif _log_scan_from >= f.get_length():
+				f.seek(f.get_length())
 			for line in f.get_as_text().split("\n"):
 				if line.find("ERROR") >= 0 or line.find("SCRIPT ERROR") >= 0:
 					out.append(line.strip_edges())
@@ -1483,8 +1498,14 @@ func _on_start(cfg: Dictionary = {}) -> void:
 		_apply_dev()
 	var starter = true if not from_menu else bool(cfg.get("starter", true))
 	if starter:
-		BankingSystem.request_loan(180000.0, 5)
-		IndustrySystem.place_firm(iso, "cafe")
+		var loan: Dictionary = BankingSystem.grant_starter_loan(180000.0, 5)
+		if bool(loan.get("ok", false)):
+			GameState.post_news("Štartovací úver %s, sadzba %s, splátka %s mesačne." % [EconMath.eur(float(loan.get("amount", 0.0))), EconMath.pct(float(loan.get("rate", 0.0))), EconMath.eur(float(loan.get("payment", 0.0)))])
+		else:
+			GameState.post_news("Štartovací úver sa nepodarilo pripísať: %s." % str(loan.get("reason", "bez odpovede")))
+		var placed: Dictionary = IndustrySystem.place_firm(iso, "cafe")
+		if not bool(placed.get("ok", false)):
+			GameState.post_news("Štartovacia kaviareň nevznikla: %s." % str(placed.get("reason", "bez odpovede")))
 	play = true
 	GameState.paused = true
 	_menu_paused_game = false
@@ -1499,6 +1520,7 @@ func _on_start(cfg: Dictionary = {}) -> void:
 	_research_sig = ""
 	_focus_sig = ""
 	_clear_place_city()
+	_reset_new_game_ui(iso)
 	_refresh_label()
 	_ensure_zombie_ui()
 	if GameState.paused and not _soak:
@@ -1506,12 +1528,49 @@ func _on_start(cfg: Dictionary = {}) -> void:
 	if from_menu and bool(cfg.get("tutorial", false)):
 		_begin_tutorial()
 
+func _on_f10() -> void:
+	if bool(GameState.config.get("dev", false)):
+		_hover_debug = not _hover_debug
+	else:
+		_hover_debug = false
+	if hover_label:
+		hover_label.visible = _hover_debug
+
+func _intro_blocks_pause() -> bool:
+	if find_child("IntroScene", true, false) != null:
+		return true
+	return int(get_tree().root.get_meta("intro_block_pause_frame", -1)) == Engine.get_process_frames()
+
+func _reset_new_game_ui(iso: String) -> void:
+	for panel in [city_panel, country_win, firm_detail_panel, burza_win, empire_win, pause_popup, cheat_console]:
+		if panel != null and is_instance_valid(panel):
+			panel.visible = false
+	for nm in ["NewsPanel", "ShipsPanel", "ArmsPanel", "ZombiePanel"]:
+		var extra = find_child(nm, true, false)
+		if extra:
+			extra.visible = false
+	if map:
+		if map.line_mode != "":
+			map.cancel_line()
+		if map.place_mode:
+			map.cancel_place()
+		map.frame_capital(iso)
+		map.call_deferred("frame_capital", iso)
+	var inf = find_child("InfluenceView", true, false)
+	if inf and inf.has_method("reset_for_new_game"):
+		inf.reset_for_new_game()
+	if build_menu and build_menu.search_box:
+		build_menu.search_box.text = ""
+		if build_menu.has_method("_filter"):
+			build_menu._filter("")
+	show_tab("Firma")
+
 func _ensure_zombie_ui() -> void:
 	var on = has_node("/root/ZombieSystem") and ZombieSystem.active()
 	var row = map_style_b.get_parent() if map_style_b else null
-	var layer = get_node_or_null("ZombieLayerButton")
-	var openb = get_node_or_null("ZombieOpenButton")
-	var panel = get_node_or_null("ZombiePanel")
+	var layer = find_child("ZombieLayerButton", true, false)
+	var openb = find_child("ZombieOpenButton", true, false)
+	var panel = find_child("ZombiePanel", true, false)
 	if not on:
 		if map:
 			map.infection_mode = false
@@ -1633,8 +1692,7 @@ func _fill_bunker_cards() -> void:
 		box.add_child(list)
 		box.move_child(list, 1)
 	for c in list.get_children():
-		list.remove_child(c)
-		c.free()
+		preload("res://scripts/ui/node_drop.gd").drop(c)
 	if not has_node("/root/ZombieSystem") or not ZombieSystem.active():
 		return
 	var head = Label.new()
@@ -1727,6 +1785,20 @@ func _position_feedback() -> void:
 	var max_w := clampf(vp.x - left_x - 24.0, 160.0, 620.0)
 	feedback_label.position = Vector2(left_x, top_y)
 	feedback_label.size = Vector2(max_w, 0.0)
+	feedback_label.reset_size()
+	var toast := feedback_label.get_global_rect()
+	for b in find_children("*", "Button", true, false):
+		if not (b is Button) or not b.is_visible_in_tree():
+			continue
+		var label := str((b as Button).text)
+		if label.find("Zavrie") < 0 and label != "×":
+			continue
+		var br: Rect2 = (b as Control).get_global_rect().grow(6.0)
+		if toast.intersects(br):
+			feedback_label.position.y = br.end.y + 8.0
+			if feedback_label.position.y + 36.0 > vp.y:
+				feedback_label.position.y = maxf(8.0, br.position.y - 48.0)
+			break
 
 func _on_loan() -> void:
 	if not GameState.running:
@@ -2107,6 +2179,12 @@ func _input(event: InputEvent) -> void:
 	if sc == null:
 		return
 	var over = side_tabs.get_global_rect().has_point(get_global_mouse_position())
+	var hovered: Control = get_viewport().gui_get_hovered_control()
+	var walk: Node = hovered
+	while walk:
+		if walk is ItemList:
+			return
+		walk = walk.get_parent()
 	if event is InputEventPanGesture and over:
 		sc.scroll_vertical += int((event as InputEventPanGesture).delta.y * 40.0)
 		get_viewport().set_input_as_handled()
@@ -2154,6 +2232,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _splash != null:
 		_end_splash()
 		return
+	if key.keycode == KEY_ESCAPE and _intro_blocks_pause():
+		get_viewport().set_input_as_handled()
+		return
 	if key.keycode == KEY_ESCAPE and handle_escape():
 		get_viewport().set_input_as_handled()
 		return
@@ -2178,9 +2259,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		_on_pause()
 		_refresh_label()
 	elif key.keycode == KEY_F10:
-		_hover_debug = not _hover_debug
-		if hover_label:
-			hover_label.visible = _hover_debug
+		_on_f10()
 	elif key.keycode == KEY_F3:
 		_fps_show = not _fps_show
 		if fps_label:
@@ -2217,11 +2296,11 @@ func _toggle_3d_prototype() -> void:
 			_on_country_picked(iso)
 			open_city_panel(iso, city))
 		_prototype_3d.firm_selected.connect(open_firm_detail)
-		_commands.reparent(_prototype_3d, false)
+		preload("res://scripts/ui/node_drop.gd").reparent(_commands, _prototype_3d)
 		_view_button.text = "Späť na Atlas"
 		map.visible = false
 	else:
-		_commands.reparent(map, false)
+		preload("res://scripts/ui/node_drop.gd").reparent(_commands, map)
 		_view_button.text = "3D reliéf"
 		_prototype_3d.restore_map_camera()
 		_prototype_3d.queue_free()
@@ -2293,15 +2372,17 @@ func _refresh_label(force_firm_list: bool = true) -> void:
 	var research_txt = "Výskum: žiadny"
 	if not GameState.player.research.is_empty():
 		research_txt = "Výskum: %s, ostáva %d dní" % [str(GameState.player.research.get("name", "")), int(GameState.player.research.get("left", 0))]
+	var view_sk = "Svet" if GameState.view_mode == "world" else ("Kraj" if GameState.view_mode == "region" else str(GameState.view_mode))
 	cash_label.text = "%s\n%s\nHotovosť %s\nDlh %s\nFirmy %d\nPohľad %s\n%s" % [
 		EconMath.date_sk(int(GameState.date.y), int(GameState.date.m), int(GameState.date.d)),
 		c.get("name_sk", iso),
 		EconMath.eur(float(GameState.player.get("cash", 0.0))),
 		EconMath.eur(GameState.debt()),
 		firms.size(),
-		GameState.view_mode,
+		view_sk,
 		research_txt,
 	]
+	cash_label.tooltip_text = str(c.get("name_sk", iso))
 	var prices = ""
 	for cid in ["wheat", "arms", "chemicals", "pmc_services", "crude_oil"]:
 		if DataLoader.commodities.has(cid):
@@ -2978,11 +3059,11 @@ func _fill_firm_detail() -> void:
 		if lines[i].begins_with("Posledných 30 dní:"):
 			lines.remove_at(i)
 			break
-	_detail_info.text = "\n".join(lines)
-	_detail_info.tooltip_text = ""
+	var loss_line := IndustrySystem.loss_line(firm)
+	_detail_info.text = (("" if loss_line == "" else loss_line + "\n") + "\n".join(lines)).strip_edges()
+	_detail_info.tooltip_text = loss_line
 	for c in _detail_mgr.get_children():
-		_detail_mgr.remove_child(c)
-		c.queue_free()
+		preload("res://scripts/ui/node_drop.gd").drop(c)
 	var goods_row = HFlowContainer.new()
 	goods_row.name = "FirmGoodsIcons"
 	_detail_mgr.add_child(goods_row)
@@ -3262,8 +3343,7 @@ func _fill_bank_detail() -> void:
 		return
 	_bank_ctrl_built = true
 	for c in _detail_mgr.get_children():
-		_detail_mgr.remove_child(c)
-		c.queue_free()
+		preload("res://scripts/ui/node_drop.gd").drop(c)
 	BankProducts.ensure(b)
 	_bank_info = Label.new()
 	_bank_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -3800,7 +3880,7 @@ func open_city_panel(iso: String, city_name: String) -> void:
 	var cbox = city_label.get_parent()
 	var old = cbox.find_child("BuyBuilding", false, false)
 	if old:
-		old.queue_free()
+		preload("res://scripts/ui/node_drop.gd").drop(old)
 	var bbuy = VBoxContainer.new()  # JUAN21: typy nehnutelnosti + zastavanie parciel
 	bbuy.name = "BuyBuilding"
 	cbox.add_child(bbuy)
@@ -3844,11 +3924,12 @@ func open_city_panel(iso: String, city_name: String) -> void:
 		city_label.text += "\n" + ZombieSystem.tip(iso, city_name)
 		var zold = cbox.find_child("ZombieCity", false, false)
 		if zold:
-			zold.free()
+			preload("res://scripts/ui/node_drop.gd").drop(zold)
 		var zb = Button.new()
 		zb.name = "ZombieCity"
-		zb.text = "Toto mesto je safe zóna"
-		zb.tooltip_text = "Jedným klikom, ak mesto vlastníš firmou alebo celým štátom."
+		var infected = ZombieSystem.city_infected(iso, city_name)
+		zb.text = "Evakuovať mesto do safe zóny" if infected else "Toto mesto je safe zóna"
+		zb.tooltip_text = "Jedným klikom, ak mesto vlastníš firmou alebo celým štátom. Pri nákaze berie stav krajiny, nie len ohnisko v meste."
 		zb.pressed.connect(func():
 			var e = ZombieSystem.city_safe(iso, city_name)
 			_feedback(e if e != "" else "Mesto je safe zóna.", e == ""))
@@ -4127,8 +4208,7 @@ func open_country_firms(iso: String) -> void:
 		win_mgr.register(country_win, "country", _country_rect, 40.0, Vector2(340, 220))
 	var body: ScrollContainer = country_win.find_child("CountryBody", true, false)
 	for c in body.get_children():
-		body.remove_child(c)
-		c.queue_free()
+		preload("res://scripts/ui/node_drop.gd").drop(c)
 	(country_win.find_child("CountryTitle", true, false) as Label).text = "%s – závislosť a tvoje firmy" % str(GameState.world.get(iso, {}).get("name_sk", iso))
 	var v = VBoxContainer.new()
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL

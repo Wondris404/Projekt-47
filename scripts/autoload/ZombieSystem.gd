@@ -304,8 +304,19 @@ func tip(iso: String, city_name: String) -> String:
 		return ""
 	var reg = region_at(iso, city_name)
 	if reg.is_empty():
+		var country = country_infection(iso)
+		if country > 0.0:
+			return "Nákaza v krajine: %.0f %%. Mesto %s ešte nemá vlastný ohniskový záznam, mapa berie stav krajiny." % [country, city_name]
 		return "Nákaza: čistý región"
 	return "Nákaza %s: %.0f %%, zombie %d, stav %s" % [str(reg.get("name", city_name)), float(reg.infection), int(reg.zombies), str(reg.status)]
+
+func city_infected(iso: String, city_name: String) -> bool:
+	if not active():
+		return false
+	var reg = region_at(iso, city_name)
+	if not reg.is_empty() and float(reg.get("infection", 0.0)) > 0.0:
+		return true
+	return country_infection(iso) > 0.0
 
 func color_for(iso: String) -> Color:
 	var p = country_infection(iso) / 100.0

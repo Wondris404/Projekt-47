@@ -239,8 +239,7 @@ func refresh() -> void:
 				_checked_firms[prev_fid] = true
 			else:
 				_checked_firms.erase(prev_fid)
-		corp_firms.remove_child(c)
-		c.queue_free()
+		preload("res://scripts/ui/node_drop.gd").drop(c)
 	var alive_fids: Dictionary = {}
 	for f in GameState.player_firms():
 		var fid = str(f.id)

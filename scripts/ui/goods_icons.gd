@@ -6,7 +6,7 @@ static var _cache := {}
 static func icon(cid: String) -> Texture2D:
 	if not _cache.has(cid):
 		var path = "res://assets/goods_icons/%s.png" % cid
-		_cache[cid] = TexUtil.load_tex(path) if FileAccess.file_exists(path) else null
+		_cache[cid] = TexUtil.load_tex(path)
 	return _cache[cid]
 
 static func fill(parent: Container, industry: String) -> void:

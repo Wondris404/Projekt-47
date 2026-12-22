@@ -361,5 +361,119 @@ func run_host(game: Node) -> void:
 	else:
 		_check(true, "bug13_tab_arrows_not_overflowing")
 
+	# M0 z 3-hodinového reportu. Ceny a recept kaviarne sa v tomto kole nemenia.
+	_check(game.cash_label.text.find("Pohľad Svet") >= 0 and game.cash_label.text.find("world") < 0, "m0_view_svet", game.cash_label.text.replace("\n", " | "))
+	var raw_research := false
+	var saw_auto := false
+	for b in game.find_children("*", "Button", true, false):
+		var tx := str((b as Button).text)
+		if tx.find("logistics2") >= 0 or tx.find("auto1") >= 0 or tx.find("agro1") >= 0:
+			raw_research = true
+		if tx.find("Automatizácia") >= 0:
+			saw_auto = true
+	_check(not raw_research and saw_auto, "m0_research_slovak", "raw=%s auto=%s" % [str(raw_research), str(saw_auto)])
+	var names := {"BR": "Brazília", "CZ": "Česko", "CN": "Čína", "FR": "Francúzsko", "HU": "Maďarsko", "NO": "Nórsko", "PL": "Poľsko", "AT": "Rakúsko", "SA": "Saudská Arábia", "GB": "Spojené kráľovstvo", "US": "Spojené štáty"}
+	var name_bad := ""
+	for iso in names.keys():
+		if str(DataLoader.countries.get(iso, {}).get("name_sk", "")) != str(names[iso]):
+			name_bad += iso + "=" + str(DataLoader.countries.get(iso, {}).get("name_sk", "")) + " "
+	_check(name_bad == "", "m0_diacritics", name_bad)
+	gs.selected_iso = "DE"
+	if game.speed_bar:
+		game.speed_bar.refresh()
+		_check(game.speed_bar.country_name.text == str(gs.world.get(str(gs.player.home), {}).get("name_sk", "")), "m0_flag_stays_home", game.speed_bar.country_name.text)
+		_check(game.speed_bar.selected_label.visible and game.speed_bar.selected_label.text.begins_with("Vybrané:"), "m0_selected_line", game.speed_bar.selected_label.text)
+		_check(game.speed_bar.selected_label.tooltip_text == game.speed_bar.selected_label.text.trim_prefix("Vybrané: ").strip_edges() or game.speed_bar.selected_label.tooltip_text.length() > 0, "m0_selected_tooltip", game.speed_bar.selected_label.tooltip_text)
+	var ba_name := str(DataLoader.countries.get("BA", {}).get("name_sk", ""))
+	if ba_name != "" and game.speed_bar:
+		gs.selected_iso = "BA"
+		game.speed_bar.refresh()
+		_check(game.speed_bar.selected_label.tooltip_text == ba_name and game.speed_bar.country_name.tooltip_text.find("...") < 0, "m0_long_name_tooltip", game.speed_bar.selected_label.tooltip_text)
+	if game.map:
+		var icon = game.map.type_icon("cafe")
+		_check(icon != null and ResourceLoader.exists("res://assets/icons/cafe.png"), "m0_cafe_icon_resource", str(icon))
+	game._hover_debug = true
+	gs.config.dev = false
+	game._on_f10()
+	_check(not game._hover_debug, "m0_f10_hidden_without_dev")
+	var cafe: Dictionary = gs.player_firms()[0] if gs.player_firms().size() > 0 else {}
+	if not cafe.is_empty():
+		cafe.history = []
+		for i in 10:
+			cafe.history.append({"profit": -40.0, "rev": 10.0, "day": i})
+		cafe.cash = 2400.0
+		cafe.erase("warn60")
+		cafe.erase("warn14")
+		ind.warn_closing_firms()
+		var joined := ""
+		for row in gs.news:
+			joined += str(row.get("text", "")) + "\n"
+		_check(joined.find(str(cafe.get("name", ""))) >= 0 and joined.find("60") >= 0 and joined.find("mesiac") >= 0, "m0_cafe_warn_60", joined.substr(0, 240))
+		cafe.cash = 400.0
+		ind.warn_closing_firms()
+		joined = ""
+		for row in gs.news:
+			joined += str(row.get("text", "")) + "\n"
+		_check(joined.find("10") >= 0 or joined.find("14") >= 0, "m0_cafe_warn_14", joined.substr(0, 240))
+		game.open_firm_detail(str(cafe.id))
+		await _frames(game, 2)
+		_check(game._detail_info.text.find("Strata za mesiac") >= 0, "m0_cafe_card_shows_loss", game._detail_info.text.substr(0, 180))
+		game.close_firm_detail()
+	for pack in [["hard", "RU"], ["medium", "AF"], ["medium", "HT"], ["realistic", "SK"], ["easy", "SK"]]:
+		game._on_start({"country": pack[1], "year": 2024, "seed": 47, "starter": true, "tutorial": false, "mode": pack[0], "nick": "Hráč", "gender": "muž", "dev": false, "zombie_mode": false})
+		await _frames(game, 2)
+		var debt := float(gs.debt())
+		var firms_n: int = int(gs.player_firms().size())
+		var news0 := ""
+		for row in gs.news:
+			news0 += str(row.get("text", "")) + "\n"
+		_check(firms_n == 1 and debt > 1000.0 and news0.find("sadzba") >= 0 and news0.find("splátka") >= 0, "m0_starter_%s_%s" % [pack[0], pack[1]], "firms=%d debt=%.0f cash=%.0f news=%s" % [firms_n, debt, float(gs.player.cash), news0.substr(0, 220)])
+	game._on_start({"country": "DE", "year": 2024, "seed": 47, "starter": true, "tutorial": false, "mode": "medium", "dev": false, "zombie_mode": true})
+	await _frames(game, 2)
+	var regs: Dictionary = ZombieSystem.z().get("regions", {})
+	regs["DE|Berlin"] = {"iso": "DE", "name": "Berlin", "infection": 42.0, "zombies": 8, "status": "sirenie"}
+	ZombieSystem.z()["regions"] = regs
+	var frank := ZombieSystem.tip("DE", "Frankfurt")
+	_check(frank.find("čistý") < 0 and frank.find("42") >= 0, "m0_infection_tip_matches_country", frank)
+	game.open_city_panel("DE", "Frankfurt")
+	await _frames(game, 2)
+	var zbtn: Button = game.city_panel.find_child("ZombieCity", true, false) if game.city_panel else null
+	_check(zbtn != null and zbtn.text.find("Evaku") >= 0, "m0_city_evac_button", zbtn.text if zbtn else "null")
+	game._on_start({"country": "SK", "year": 2024, "seed": 47, "starter": true, "tutorial": false, "mode": "medium", "dev": false, "zombie_mode": false})
+	await _frames(game, 2)
+	var zlayer = game.find_child("ZombieLayerButton", true, false)
+	var zopen = game.find_child("ZombieOpenButton", true, false)
+	_check((zlayer == null or not zlayer.visible) and (zopen == null or not zopen.visible), "m0_zombie_hidden_without_dlc", "layer=%s open=%s" % [str(zlayer), str(zopen)])
+	var inf = game.find_child("InfluenceView", true, false)
+	if inf and inf.get("list"):
+		_check(inf.list.get_v_scroll_bar().value == 0, "m0_influence_scrolled_top", str(inf.list.get_v_scroll_bar().value))
+		_check(str(inf.sel_iso) == str(gs.player.home), "m0_influence_home", str(inf.sel_iso))
+	if game.build_menu and game.build_menu.search_box:
+		_check(game.build_menu.search_box.text == "", "m0_build_filter_clear", game.build_menu.search_box.text)
+	_check(game.side_tabs.get_tab_title(game.side_tabs.current_tab) == "Firma", "m0_tab_firma", game.side_tabs.get_tab_title(game.side_tabs.current_tab))
+	if game.pause_popup == null:
+		game.toggle_pause_popup()
+	else:
+		game.pause_popup.open()
+	await _frames(game, 2)
+	var settings_b: Button = game.pause_popup.find_child("PauseSettings", true, false)
+	if settings_b:
+		await _press(game, settings_b)
+	var back_b: Button = null
+	for b2 in game.pause_popup.find_children("*", "Button", true, false):
+		if str((b2 as Button).text) == "Späť":
+			back_b = b2
+			break
+	if back_b:
+		await _press(game, back_b)
+	game.pause_popup.close()
+	for _i in 4:
+		game._cheat_console_toggle()
+		await _frames(game, 1)
+		game._cheat_console_toggle()
+		await _frames(game, 1)
+	var err_m0 := str(game._dev_error_text())
+	_check(err_m0.find("focus_entered") < 0 and err_m0.find("tree_exited") < 0 and err_m0.find("freed") < 0, "m0_errors_quiet", err_m0.replace("\n", " | "))
+
 	print("PLAYTEST_REGRESSIONS_DONE failures=%d" % failures)
 	game.get_tree().quit(1 if failures > 0 else 0)

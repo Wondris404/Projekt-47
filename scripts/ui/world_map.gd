@@ -334,6 +334,16 @@ func _origin() -> Vector2:
 func _to_screen(p: Vector2) -> Vector2:
 	return _origin() + p * _fit() * zoom
 
+func frame_capital(iso: String) -> void:
+	if size.x < 2.0 or size.y < 2.0:
+		return
+	var cap := capital_of(iso)
+	var fit: float = _fit() * float(zoom)
+	var mw := float(DataLoader.map.get("w", 1440))
+	var mh := float(DataLoader.map.get("h", 720))
+	pan = (Vector2(mw, mh) * 0.5 - cap) * fit
+	queue_redraw()
+
 func _to_world(s: Vector2) -> Vector2:
 	return (s - _origin()) / max(_fit() * zoom, 0.0001)
 
@@ -584,7 +594,7 @@ func _icon_kind(industry: String) -> String:
 func type_icon(ind: String) -> Texture2D:
 	if not _icons.has(ind):
 		var p = "res://assets/icons/%s.png" % ind
-		_icons[ind] = preload("res://scripts/ui/tex_util.gd").load_tex(p) if FileAccess.file_exists(p) else null
+		_icons[ind] = preload("res://scripts/ui/tex_util.gd").load_tex(p)
 	return _icons[ind]
 
 var _ms_f := -1

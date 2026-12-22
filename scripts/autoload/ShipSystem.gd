@@ -20,7 +20,7 @@ func spec(kind_id: String) -> Dictionary:
 # Prázdna cesta = na mape ostane starý placeholder. Chýbajúci súbor hru nespustí pád.
 func model_path(kind_id: String) -> String:
 	var path := str(spec(kind_id).get("model", ""))
-	if path == "" or not FileAccess.file_exists(path):
+	if path == "" or not (ResourceLoader.exists(path) or FileAccess.file_exists(path)):
 		return ""
 	return path
 

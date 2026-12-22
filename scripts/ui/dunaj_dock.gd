@@ -85,7 +85,7 @@ func _group(art: String, caption: String, buttons: Array) -> void:
 	list.add_theme_constant_override("separation",2)
 	tray.add_child(list)
 	for b in buttons:
-		b.reparent(list,false)
+		preload("res://scripts/ui/node_drop.gd").reparent(b, list)
 		Metal.key(b)
 		b.custom_minimum_size = Vector2(200,36)
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -120,16 +120,40 @@ func _input(event: InputEvent) -> void:
 		if not groups[active].get_global_rect().has_point(event.position) and not dock.get_global_rect().has_point(event.position):
 			_dismiss()
 
+func _clock_limit() -> float:
+	var host: Node = self
+	while host and host.get("speed_bar") == null:
+		host = host.get_parent()
+	if host == null:
+		return size.x - 8.0
+	var bar = host.get("speed_bar")
+	var clock: Control = bar.get("clock_shell") if bar != null else null
+	if clock == null or not clock.is_visible_in_tree():
+		return size.x - 8.0
+	var left := clock.get_global_rect().position.x - global_position.x
+	if left < 160.0:
+		return size.x - 8.0
+	return left - 8.0
+
 func _fit() -> void:
 	var base := get_node("CommandDeck") as PanelContainer
-	var small := size.x < 970
+	var limit := minf(size.x - 8.0, _clock_limit())
+	var left := 8.0 if size.x < 820.0 else 111.0
+	var count := maxi(entries.size(), 1)
+	var avail := maxf(count * 36.0, limit - left)
+	var key_w := clampf(floor(avail / float(count)), 36.0, 68.0)
+	var small := key_w < 62.0
 	for b in entries:
 		if not b.has_meta("caption"): b.set_meta("caption",b.text)
 		b.text = "" if small else str(b.get_meta("caption"))
-		b.custom_minimum_size = Vector2(49 if small else 68,38 if small else 55)
-		b.add_theme_constant_override("icon_max_width",47 if small else 50)
+		b.custom_minimum_size = Vector2(key_w, 38 if small else 55)
+		b.add_theme_constant_override("icon_max_width", int(minf(key_w - 2.0, 50.0)))
 	base.size = base.get_combined_minimum_size()
-	base.position = Vector2(111 if size.x>=820 else 0,38) if small else Vector2(116,38)
+	if base.size.x > limit - left:
+		base.size.x = maxf(limit - left, count * 36.0)
+	base.position = Vector2(left, 38)
+	if base.position.x + base.size.x > size.x - 4.0:
+		base.position.x = maxf(0.0, size.x - 4.0 - base.size.x)
 	if active >= 0:
 		var g := groups[active]
 		g.size = g.get_combined_minimum_size()

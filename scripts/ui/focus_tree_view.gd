@@ -14,8 +14,7 @@ func _node_pos(f: Dictionary) -> Vector2:
 
 func rebuild() -> void:
 	for c in get_children():
-		remove_child(c)
-		c.queue_free()
+		preload("res://scripts/ui/node_drop.gd").drop(c)
 	nodes.clear()
 	var g = str(GameState.player.get("gender", ""))
 	var cur = str(PoliticsSystem.focus_state().get("current", ""))

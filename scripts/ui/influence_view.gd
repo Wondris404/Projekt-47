@@ -37,6 +37,7 @@ func _ready() -> void:
 	list.name = "InfluenceList"
 	list.custom_minimum_size = Vector2(0, 260)
 	list.item_selected.connect(func(i): sel_iso = str(list.get_item_metadata(i)); _show())
+	list.gui_input.connect(_on_list_wheel)
 	add_child(list)
 	info = Label.new()
 	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -104,6 +105,31 @@ func refresh() -> void:
 		sel_iso = home
 	_show()
 
+func reset_for_new_game() -> void:
+	sel_iso = ""
+	_wk = -1
+	refresh()
+	if list.item_count > 0:
+		list.select(0)
+		list.ensure_current_is_visible()
+	var bar := list.get_v_scroll_bar()
+	if bar:
+		bar.value = 0
+
+func _on_list_wheel(event: InputEvent) -> void:
+	if not (event is InputEventMouseButton) or not event.pressed:
+		return
+	var mb := event as InputEventMouseButton
+	var bar := list.get_v_scroll_bar()
+	if bar == null:
+		return
+	if mb.button_index == MOUSE_BUTTON_WHEEL_UP:
+		bar.value -= 48
+		list.accept_event()
+	elif mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+		bar.value += 48
+		list.accept_event()
+
 func _show() -> void:
 	var iso = sel_iso
 	if iso == "" or not GameState.world.has(iso):
@@ -114,7 +140,7 @@ func _show() -> void:
 		party.add_item(str(q.name))
 		party.set_item_metadata(party.item_count - 1, str(q.id))
 	for c in actions_box.get_children():
-		c.queue_free()
+		preload("res://scripts/ui/node_drop.gd").drop(c)
 	for a in ACTS:
 		var b = Button.new()
 		b.name = "Inf_" + str(a[0])

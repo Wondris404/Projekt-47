@@ -98,7 +98,7 @@ func _tex(ix: int, iy: int) -> Texture2D:
 	if not _tiles.has(key):
 		var t0 = Time.get_ticks_usec()
 		var p = "res://assets/atlas/t_%s.jpg" % key
-		_tiles[key] = TEX.load_tex(p) if FileAccess.file_exists(p) or ResourceLoader.exists(p) else null
+		_tiles[key] = TEX.load_tex(p) if ResourceLoader.exists(p) or FileAccess.file_exists(p) else null
 		load_ms += float(Time.get_ticks_usec() - t0) / 1000.0
 	return _tiles[key]
 

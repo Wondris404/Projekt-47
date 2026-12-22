@@ -3,7 +3,7 @@ extends Control
 # (oranzova = splnena), tooltip s cenou, trvanim a efektom, ▶ = bezi, ⏳ = vo fronte, ✔ = hotove.
 signal research_pressed(rid: String)
 const NW = 150.0
-const NH = 46.0
+const NH = 58.0
 const GX = 170.0
 const GY = 70.0
 const BRANCHES = ["Stroje a automatizácia", "Ťažba a suroviny", "Energetika", "Logistika", "Financie/IT", "Spotrebné produkty", "Podnikanie"]
@@ -15,8 +15,7 @@ func _node_pos(r: Dictionary) -> Vector2:
 
 func rebuild() -> void:
 	for c in get_children():
-		remove_child(c)
-		c.queue_free()
+		preload("res://scripts/ui/node_drop.gd").drop(c)
 	nodes.clear()
 	var maxx = 0.0
 	var maxy = 0.0
@@ -40,10 +39,14 @@ func rebuild() -> void:
 		var mark = "✔ " if is_done else ("▶ " if running else ("⏳ " if queued else ("○ " if avail else "🔒 ")))
 		b.text = "%s%s %s\n%s · %d dní" % [mark, ICONS.get(str(r.get("branch", "")), ""), str(r.get("name", rid)), EconMath.eur(float(r.get("cost", 0))), int(r.get("days", 0))]
 		b.add_theme_font_size_override("font_size", 11)
+		b.add_theme_color_override("font_color", Color("f4efe4"))
+		b.add_theme_color_override("font_hover_color", Color("fff8ea"))
+		b.add_theme_color_override("font_pressed_color", Color("fff8ea"))
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		b.position = _node_pos(r)
 		b.size = Vector2(NW, NH)
 		b.custom_minimum_size = Vector2(NW, NH)
-		b.clip_text = true
+		b.clip_text = false
 		var reqs: Array = r.get("requires", [])
 		b.tooltip_text = "%s\nCena %s, %d dní\nEfekt: %s%s" % [str(r.get("name", rid)), EconMath.eur(float(r.get("cost", 0))), int(r.get("days", 0)), str(r.get("text", "")),
 			("\nVyžaduje: " + ", ".join(reqs.map(func(q): return str(GameState.research_def(str(q)).get("name", q))))) if reqs.size() > 0 else ""]

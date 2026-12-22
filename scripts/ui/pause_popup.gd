@@ -58,8 +58,7 @@ func close() -> void:
 
 func _clear(title: String) -> void:
 	for c in box.get_children():
-		box.remove_child(c)
-		c.queue_free()
+		preload("res://scripts/ui/node_drop.gd").drop(c)
 	note.visible = false
 	var t = Label.new()
 	t.text = title

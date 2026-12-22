@@ -628,6 +628,7 @@ func settle_chunk(start: int, count: int) -> int:
 	if end >= GameState.firms.size():
 		_hud_pending["complete"] = true
 		_local_competition_valid = false
+		warn_closing_firms()
 	return end
 
 # JUAN-P47: denne vyuctovanie sluzbovej prevadzky (bez trhu): prijem z cache Society, mzdy podla obsadenosti
@@ -1120,6 +1121,48 @@ func firm_summary(firm: Dictionary) -> Dictionary:
 		profit += float(h.get("profit", 0.0))
 	return {"rev": rev, "costs": costs, "profit": profit, "cash": float(firm.get("cash", 0.0)),
 		"reserve": firm_reserve(firm), "last_dividend": float(firm.get("last_dividend", 0.0))}
+
+# Trailing burn of a player firm. days = operating cash / daily loss. No price or recipe change.
+func firm_burn(firm: Dictionary) -> Dictionary:
+	var hist: Array = firm.get("history", [])
+	if hist.size() < 7:
+		return {"ready": false, "monthly": 0.0, "days": -1}
+	var n = mini(30, hist.size())
+	var profit = 0.0
+	for i in range(hist.size() - n, hist.size()):
+		profit += float(hist[i].get("profit", 0.0))
+	var monthly = profit * (30.0 / float(n))
+	if monthly >= -1.0:
+		return {"ready": true, "monthly": monthly, "days": -1}
+	var daily = -monthly / 30.0
+	var cash = float(firm.get("cash", 0.0))
+	var days = 0 if cash <= 0.0 else int(ceil(cash / maxf(daily, 0.01)))
+	return {"ready": true, "monthly": monthly, "days": days}
+
+func loss_line(firm: Dictionary) -> String:
+	var burn: Dictionary = firm_burn(firm)
+	if not bool(burn.get("ready", false)) or float(burn.get("monthly", 0.0)) >= -1.0:
+		return ""
+	return "Strata za mesiac %s. Zostáva %d dní." % [EconMath.eur(-float(burn.monthly)), int(burn.days)]
+
+func warn_closing_firms() -> void:
+	for firm in GameState.firms:
+		if str(firm.get("owner", "")) != "player" or bool(firm.get("closed", false)):
+			continue
+		var burn: Dictionary = firm_burn(firm)
+		if not bool(burn.get("ready", false)) or float(burn.get("monthly", 0.0)) >= -1.0:
+			firm.erase("warn60")
+			firm.erase("warn14")
+			continue
+		var days = int(burn.days)
+		var loss = EconMath.eur(-float(burn.monthly))
+		var nm = str(firm.get("name", "Firma"))
+		if days <= 60 and not bool(firm.get("warn60", false)):
+			firm["warn60"] = true
+			GameState.post_news("%s je v strate %s za mesiac. Zostáva %d dní." % [nm, loss, days])
+		if days <= 14 and not bool(firm.get("warn14", false)):
+			firm["warn14"] = true
+			GameState.post_news("%s je v strate %s za mesiac. Zostáva %d dní." % [nm, loss, days])
 
 
 # ===== JUAN3: umiestnenie budov, mesacna historia, potreby firmy, prava ruka =====

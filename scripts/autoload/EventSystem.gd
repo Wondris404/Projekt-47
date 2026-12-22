@@ -39,7 +39,10 @@ func begin_day() -> void:
 		elif roll > 0.992:
 			w.weather = "storm"
 			w.weather_left = 6
-			GameState.post_news("%s: búrky brzdia stavby a logistiku." % w.get("name_sk", iso))
+			var week = int(GameState.day_index / 7)
+			if int(w.get("storm_week", -1)) != week:
+				w["storm_week"] = week
+				GameState.post_news("%s: búrky brzdia stavby a logistiku." % w.get("name_sk", iso))
 		elif season == 0 and abs(lat) > 40.0 and roll > 0.97:
 			w.weather = "cold"
 			w.weather_left = 12
