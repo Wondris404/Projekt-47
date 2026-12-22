@@ -1,6 +1,7 @@
 extends Node
 # JUAN4: politika krajin (vlady, strany, volby), lobing + uplatky hraca a korporatny "focus tree".
 # Stav je v GameState.ext.politics / ext.focus (volitelny kluc savu; stary save sa doplni cez ensure()).
+# Narodny pribeh je ext.national_focus. Firemne ciele sa do neho nemiesaju.
 # Volby a zmeny dani bezia len ked GameState.config.politics == true (nova hra z menu). Testy si to zapinaju samy.
 
 const GOV_NAMES = {"democracy": "Demokracia", "hybrid": "Hybridný režim", "autocracy": "Autoritársky režim", "monarchy": "Monarchia", "communist": "Komunistický režim"}
@@ -165,6 +166,22 @@ func ensure() -> void:
 			_sync_leader(e.politics[iso])
 	if not e.has("focus") or typeof(e.focus) != TYPE_DICTIONARY:
 		e["focus"] = {"done": [], "current": "", "left": 0}
+	if not e.has("national_focus") or typeof(e.national_focus) != TYPE_DICTIONARY:
+		e["national_focus"] = {"done": [], "current": "", "left": 0, "iso": "", "closed": [], "logged": []}
+	else:
+		var nf: Dictionary = e.national_focus
+		if not nf.has("done") or typeof(nf.get("done")) != TYPE_ARRAY:
+			nf["done"] = []
+		if not nf.has("current"):
+			nf["current"] = ""
+		if not nf.has("left"):
+			nf["left"] = 0
+		if not nf.has("iso"):
+			nf["iso"] = ""
+		if not nf.has("closed") or typeof(nf.get("closed")) != TYPE_ARRAY:
+			nf["closed"] = []
+		if not nf.has("logged") or typeof(nf.get("logged")) != TYPE_ARRAY:
+			nf["logged"] = []
 
 func country(iso: String) -> Dictionary:
 	var e = _ext()
@@ -564,8 +581,12 @@ func start_focus(fid: String) -> String:
 	return ""
 
 func daily() -> void:
+	_tick_corporate_focus()
+	_tick_national_focus()
+
+func _tick_corporate_focus() -> void:
 	var e = _ext()
-	if not e.has("focus"):
+	if not e.has("focus") or typeof(e.focus) != TYPE_DICTIONARY:
 		return
 	var st: Dictionary = e.focus
 	if str(st.get("current", "")) == "":
@@ -602,6 +623,185 @@ func bonus_mult(key: String) -> float:
 		if b.has(key):
 			m *= float(b[key])
 	return m
+
+# ===== narodny pribeh (Evin strom). Ine krajiny ostanu pri vete. =====
+const NO_NATIONAL := "Táto krajina ešte nemá národný príbeh."
+
+func national_doc(iso: String) -> Dictionary:
+	var doc = DataLoader.national_focus.get(iso, {})
+	return doc if typeof(doc) == TYPE_DICTIONARY else {}
+
+func has_national_tree(iso: String) -> bool:
+	var nodes = national_doc(iso).get("nodes", null)
+	return typeof(nodes) == TYPE_ARRAY and nodes.size() > 0
+
+func national_nodes(iso: String) -> Array:
+	var nodes = national_doc(iso).get("nodes", [])
+	return nodes if typeof(nodes) == TYPE_ARRAY else []
+
+func national_def(iso: String, fid: String) -> Dictionary:
+	for n in national_nodes(iso):
+		if typeof(n) == TYPE_DICTIONARY and str(n.get("id", "")) == fid:
+			return n
+	return {}
+
+func national_blurb(iso: String) -> String:
+	if not has_national_tree(iso):
+		return NO_NATIONAL
+	var title = str(national_doc(iso).get("title", ""))
+	return title if title != "" else "Národný príbeh"
+
+func national_state() -> Dictionary:
+	ensure()
+	return _ext().national_focus
+
+func national_done(fid: String) -> bool:
+	return fid in national_state().get("done", [])
+
+func national_available(iso: String, fid: String) -> bool:
+	if not has_national_tree(iso):
+		return false
+	var f = national_def(iso, fid)
+	if f.is_empty() or national_done(fid):
+		return false
+	var st = national_state()
+	if str(st.get("current", "")) == fid:
+		return false
+	if str(fid) in st.get("closed", []):
+		return false
+	var reqs = f.get("req", [])
+	if typeof(reqs) == TYPE_ARRAY:
+		for r in reqs:
+			if not national_done(str(r)):
+				return false
+	var excls = f.get("excl", [])
+	if typeof(excls) == TYPE_ARRAY:
+		for ex in excls:
+			if national_done(str(ex)) or str(st.get("current", "")) == str(ex):
+				return false
+	return true
+
+func start_national(iso: String, fid: String) -> String:
+	var home = str(GameState.player.get("home", ""))
+	if home != iso:
+		if not has_national_tree(home):
+			return NO_NATIONAL
+		return "Národný príbeh píšeš len doma."
+	if not has_national_tree(iso):
+		return NO_NATIONAL
+	var st = national_state()
+	if str(st.get("current", "")) != "":
+		return "Už beží národný cieľ %s." % str(national_def(iso, str(st.get("current", ""))).get("name", ""))
+	if not national_available(iso, fid):
+		return "Tento národný cieľ ešte nejde."
+	var f = national_def(iso, fid)
+	st["current"] = fid
+	st["left"] = int(f.get("days", 30))
+	st["iso"] = iso
+	var excls = f.get("excl", [])
+	if typeof(excls) == TYPE_ARRAY and excls.size() > 0:
+		var closed: Array = st.get("closed", [])
+		var names: PackedStringArray = PackedStringArray()
+		for ex in excls:
+			var xs = str(ex)
+			if not (xs in closed):
+				closed.append(xs)
+			names.append(str(national_def(iso, xs).get("name", xs)))
+		st["closed"] = closed
+		GameState.post_news("Vetva sa zatvára. Ostatné doktríny ostávajú zatvorené: %s." % ", ".join(names))
+	GameState.post_news("Národný cieľ: %s (%d dní)." % [str(f.get("name", fid)), int(st.get("left", 0))])
+	var flavor = str(f.get("flavor", ""))
+	if flavor != "":
+		GameState.post_news(flavor)
+	var risk = str(f.get("risk_warning", ""))
+	if risk != "":
+		GameState.post_news(risk)
+	return ""
+
+func _tick_national_focus() -> void:
+	var e = _ext()
+	if not e.has("national_focus") or typeof(e.national_focus) != TYPE_DICTIONARY:
+		return
+	var st: Dictionary = e.national_focus
+	if str(st.get("current", "")) == "":
+		return
+	st["left"] = int(st.get("left", 0)) - 1
+	if int(st.get("left", 0)) > 0:
+		return
+	var fid = str(st.get("current", ""))
+	var iso = str(st.get("iso", GameState.player.get("home", "")))
+	var done: Array = st.get("done", [])
+	done.append(fid)
+	st["done"] = done
+	st["current"] = ""
+	st["left"] = 0
+	var node = national_def(iso, fid)
+	_apply_national(iso, node)
+	GameState.post_news("Národný cieľ splnený: %s." % str(node.get("name", fid)))
+
+func _apply_national(iso: String, node: Dictionary) -> void:
+	var fx = node.get("effects", {})
+	if typeof(fx) != TYPE_DICTIONARY:
+		fx = {}
+	_apply_national_effects(iso, fx)
+	var st = national_state()
+	var logged: Array = st.get("logged", [])
+	logged.append({"id": str(node.get("id", "")), "effects": fx.duplicate(true)})
+	st["logged"] = logged
+	var eid = str(node.get("event", ""))
+	if eid != "":
+		_post_national_event(iso, eid)
+	var ending_id = str(fx.get("ending_id", ""))
+	if ending_id != "":
+		GameState.post_news("Koniec vetvy: %s." % _national_ending_title(iso, ending_id))
+
+# Do ekonomiky idu len existujuce haky. Ostatne efekty ostanu v logged a v novinach.
+func _apply_national_effects(iso: String, fx: Dictionary) -> void:
+	if typeof(fx) != TYPE_DICTIONARY:
+		return
+	if fx.has("trade_regime"):
+		MarketSystem.set_pending_regime(iso, str(fx.get("trade_regime", "")), int(GameState.day_index) + 7)
+	if fx.has("wage_mult"):
+		LawSystem.set_wage_mult(iso, float(fx.get("wage_mult", 1.0)))
+	if fx.has("corporate_tax"):
+		LawSystem.set_tax(iso, float(fx.get("corporate_tax", 0.21)))
+	var hoard = fx.get("hoard", null)
+	if typeof(hoard) == TYPE_DICTIONARY:
+		for cid in hoard.keys():
+			MarketSystem.set_hoard(iso, str(cid), float(hoard[cid]))
+	var bans = fx.get("export_bans", null)
+	if typeof(bans) == TYPE_DICTIONARY:
+		for cid in bans.keys():
+			MarketSystem.set_export_ban(iso, str(cid), bool(bans[cid]))
+
+func _post_national_event(iso: String, eid: String) -> void:
+	var rows = national_doc(iso).get("events", [])
+	var ev: Dictionary = {}
+	if typeof(rows) == TYPE_ARRAY:
+		for row in rows:
+			if typeof(row) == TYPE_DICTIONARY and str(row.get("id", "")) == eid:
+				ev = row
+				break
+	if ev.is_empty():
+		GameState.post_news("Udalosť: %s." % eid)
+		return
+	var labels: PackedStringArray = PackedStringArray()
+	var choices = ev.get("choices", [])
+	if typeof(choices) == TYPE_ARRAY:
+		for ch in choices:
+			if typeof(ch) == TYPE_DICTIONARY:
+				labels.append(str(ch.get("label", "")))
+	GameState.post_news("%s — %s" % [str(ev.get("title", eid)), " | ".join(labels)])
+
+func _national_ending_title(iso: String, ending_id: String) -> String:
+	var rows = national_doc(iso).get("endings", [])
+	if typeof(rows) != TYPE_ARRAY:
+		return ending_id
+	for row in rows:
+		if typeof(row) == TYPE_DICTIONARY and str(row.get("id", "")) == ending_id:
+			var title = str(row.get("title", ""))
+			return title if title != "" else ending_id
+	return ending_id
 
 # ===== JUAN4: male bonusy podla pohlavia postavy (5-10 %, vyvazene) =====
 # muž:  autorita vo firme -> mzdove naklady ×0,95 (lepsia moral); akcia "Kampaň pre ženy" (+5 rating, 70 %)

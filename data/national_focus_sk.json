@@ -1,0 +1,1707 @@
+{
+  "schema_version": 1,
+  "country_iso": "SK",
+  "country_name_sk": "Slovensko",
+  "title": "Medzi Viedňou a Karpatmi: Srdce Európy alebo Montážna hala?",
+  "author_note": "Referenčný kreatívny blueprint od Evy (šablóna pre budúcich 40 unikátnych stromov od Astry/Opus 5.5). Mimo herného repa.",
+  "node_count": 50,
+  "event_count": 12,
+  "ending_count": 6,
+  "nodes": [
+    {
+      "id": "sk_01",
+      "branch": "trunk",
+      "x": 5,
+      "y": 0,
+      "days": 30,
+      "req": [],
+      "excl": [],
+      "name": "Audit Bratislavy a Východu",
+      "flavor": "Na papieri je Slovensko jedna krajina. V skutočnosti je Bratislava predmestím Viedne a za Žilinou začína iný štát.",
+      "cities": [
+        "Bratislava",
+        "Košice",
+        "Prešov"
+      ],
+      "event": "ev_sk_regions",
+      "effects": {},
+      "risk_warning": "Rozhodne, či vybuchnú nájmy v Bratislave alebo spomalíš prvý rok rastu."
+    },
+    {
+      "id": "sk_02",
+      "branch": "trunk",
+      "x": 4,
+      "y": 1,
+      "days": 40,
+      "req": [
+        "sk_01"
+      ],
+      "excl": [],
+      "name": "D1: Tunel Višňové do konca storočia",
+      "flavor": "Stavia sa od čias, keď na cestách jazdili favority. Tentoraz ju dokončíme — buď poctivo, alebo po slovensky.",
+      "cities": [
+        "Bratislava",
+        "Žilina",
+        "Košice"
+      ],
+      "commodities": [
+        "logistics",
+        "construction"
+      ],
+      "event": "ev_sk_d1_tender",
+      "effects": {
+        "infra_delta": 0.05
+      },
+      "risk_warning": "Lacný tender pre 'našich ľudí' vytvorí spis, ktorý neskôr môže zvaliť vládu."
+    },
+    {
+      "id": "sk_03",
+      "branch": "trunk",
+      "x": 6,
+      "y": 1,
+      "days": 35,
+      "req": [
+        "sk_01"
+      ],
+      "excl": [],
+      "name": "Energetická ruleta v Mochovciach",
+      "flavor": "Ropu nemáme, plyn tečie z východu. Jediné, čo nám nikto nevypne jedným ventilom, je štiepenie uránu.",
+      "recipes": [
+        "nuclear_plant",
+        "gas_works"
+      ],
+      "commodities": [
+        "electricity",
+        "natural_gas"
+      ],
+      "event": "ev_sk_energy_choice",
+      "effects": {},
+      "risk_warning": "Východný plyn zlacní kúrenie botom, ale vyvolá spor s EÚ."
+    },
+    {
+      "id": "sk_04",
+      "branch": "trunk",
+      "x": 5,
+      "y": 2,
+      "days": 35,
+      "req": [
+        "sk_02",
+        "sk_03"
+      ],
+      "excl": [],
+      "name": "Križovatka pod Tatrami",
+      "flavor": "Päť miliónov ľudí medzi Berlínom, Viedňou, Varšavou a horiacou východnou hranicou. Čas vybrať osud republiky.",
+      "effects": {
+        "unlock_doctrines": true
+      },
+      "risk_warning": "Výber jednej z 5 doktrín nenávratne uzavrie ostatné štyri."
+    },
+    {
+      "id": "sk_auto_1",
+      "branch": "detroit",
+      "x": 0,
+      "y": 3,
+      "days": 45,
+      "req": [
+        "sk_04"
+      ],
+      "excl": [
+        "sk_tig_1",
+        "sk_cap_1",
+        "sk_war_1",
+        "sk_aut_1"
+      ],
+      "name": "Vojna o piatu automobilku",
+      "flavor": "Maďarsko ponúka 9 % daň. My pridáme daňové prázdniny v Nitre a Žiline a zoberieme im celý koncern.",
+      "cities": [
+        "Nitra",
+        "Žilina"
+      ],
+      "laws": [
+        "sk_tax"
+      ],
+      "recipes": [
+        "auto_plant"
+      ],
+      "commodities": [
+        "automobiles"
+      ],
+      "effects": {
+        "corporate_tax": 0.13,
+        "recipe_cost_mult": {
+          "auto_plant": 0.8
+        },
+        "trade_regime": "trade_bloc"
+      },
+      "risk_warning": "Výpadok daňových príjmov tlačí štátny dlh nad 60 % HDP."
+    },
+    {
+      "id": "sk_auto_2",
+      "branch": "detroit",
+      "x": 0,
+      "y": 4,
+      "days": 40,
+      "req": [
+        "sk_auto_1"
+      ],
+      "excl": [],
+      "name": "Novelizácia Zákonníka práce 311/2001",
+      "flavor": "Flexibilita bez výhovoriek: nočné smeny, pružné prepúšťanie a ticho v odboroch.",
+      "laws": [
+        "sk_labor"
+      ],
+      "commodities": [
+        "coffee",
+        "food_service"
+      ],
+      "effects": {
+        "wage_mult": 0.86,
+        "industry_margin_add": 0.18
+      },
+      "risk_warning": "Robotníci a služby okamžite škrtajú kaviarne a reštaurácie (Engelov zákon)."
+    },
+    {
+      "id": "sk_auto_3",
+      "branch": "detroit",
+      "x": 1,
+      "y": 4,
+      "days": 50,
+      "req": [
+        "sk_auto_1"
+      ],
+      "excl": [],
+      "name": "Košický oceľový kolos",
+      "flavor": "Plechy z východu rovno na západné linky — bez dovozu z Ázie.",
+      "cities": [
+        "Košice"
+      ],
+      "recipes": [
+        "steel_mill"
+      ],
+      "commodities": [
+        "steel",
+        "iron_ore"
+      ],
+      "effects": {
+        "supply_mult": {
+          "steel": 1.25
+        },
+        "input_cost_mult": {
+          "auto_plant": 0.88
+        }
+      }
+    },
+    {
+      "id": "sk_auto_4",
+      "branch": "detroit",
+      "x": 0,
+      "y": 5,
+      "days": 45,
+      "req": [
+        "sk_auto_2",
+        "sk_auto_3"
+      ],
+      "excl": [],
+      "name": "Dunajský prístav 24/7",
+      "flavor": "Z Bratislavy plávajú naložené remorkéry priamo do Viedne a Nemecka bez dňa čakania.",
+      "cities": [
+        "Bratislava"
+      ],
+      "recipes": [
+        "cargo_port"
+      ],
+      "commodities": [
+        "automobiles",
+        "steel",
+        "logistics"
+      ],
+      "effects": {
+        "bloc_freight_mult": 0.75
+      }
+    },
+    {
+      "id": "sk_auto_5",
+      "branch": "detroit",
+      "x": 0,
+      "y": 6,
+      "days": 50,
+      "req": [
+        "sk_auto_4"
+      ],
+      "excl": [],
+      "name": "Kontajnerové ubytovne a dovoz robotníkov",
+      "flavor": "Domáci za zmrazenú mzdu nenastúpia? Autobusy z tretích krajín a ubytovne za plotom fabriky vyriešia všetko.",
+      "cities": [
+        "Nitra",
+        "Bratislava"
+      ],
+      "commodities": [
+        "construction"
+      ],
+      "effects": {
+        "cap_wage_pressure": true,
+        "factory_output_mult": 1.15,
+        "crime_delta": 18,
+        "approval_delta": -0.14
+      },
+      "risk_warning": "Brutálny skok kriminality, štrajkov a bytového tlaku v mestách."
+    },
+    {
+      "id": "sk_auto_6",
+      "branch": "detroit",
+      "x": 0,
+      "y": 7,
+      "days": 40,
+      "req": [
+        "sk_auto_5"
+      ],
+      "excl": [],
+      "name": "KRÍZA: Nemecká nádcha",
+      "flavor": "Keď Berlín kýchne, slovenské pásy zastavia do 72 hodín. Exportný dopyt po autách sa prepadol o tretinu.",
+      "commodities": [
+        "automobiles"
+      ],
+      "event": "ev_sk_german_flu",
+      "effects": {
+        "crisis_shock": {
+          "cid": "automobiles",
+          "demand_mult": 0.65,
+          "days": 180
+        }
+      },
+      "risk_warning": "Zúčtovanie s monokultúrou: dlh, masové prepúšťanie alebo predaj fabrík Ázii."
+    },
+    {
+      "id": "sk_auto_7",
+      "branch": "detroit",
+      "x": 0,
+      "y": 8,
+      "days": 60,
+      "req": [
+        "sk_auto_6"
+      ],
+      "excl": [],
+      "name": "Továreň na kolesách",
+      "flavor": "Buď si postavil gigafabriky a R&D na vrchole GVC, alebo navždy ostávaš lacnou montovňou cudzích značiek.",
+      "commodities": [
+        "automobiles",
+        "electronics"
+      ],
+      "effects": {
+        "ending_id": "end_detroit",
+        "supply_mult": {
+          "automobiles": 1.2,
+          "electronics": 1.2
+        }
+      }
+    },
+    {
+      "id": "sk_tig_1",
+      "branch": "tiger",
+      "x": 2,
+      "y": 3,
+      "days": 40,
+      "req": [
+        "sk_04"
+      ],
+      "excl": [
+        "sk_auto_1",
+        "sk_cap_1",
+        "sk_war_1",
+        "sk_aut_1"
+      ],
+      "name": "Zastaviť odliv do Prahy a Viedne",
+      "flavor": "Každý tretí maturant odchádza za hranice. Nulová daň pre návrat mozgov a nové technické univerzity to otočia.",
+      "cities": [
+        "Bratislava",
+        "Košice"
+      ],
+      "recipes": [
+        "university",
+        "corp_academy"
+      ],
+      "commodities": [
+        "ai_services"
+      ],
+      "effects": {
+        "edu_delta": 14,
+        "cohort_shift": {
+          "middle": 0.04
+        }
+      }
+    },
+    {
+      "id": "sk_tig_2",
+      "branch": "tiger",
+      "x": 2,
+      "y": 4,
+      "days": 45,
+      "req": [
+        "sk_tig_1"
+      ],
+      "excl": [],
+      "name": "Karpatský daňový raj (7 % Patent Box)",
+      "flavor": "Írsko to zvládlo na okraji Atlantiku. My máme 7 % daň na čipy, softvér a AI priamo v strede Európy.",
+      "laws": [
+        "sk_tax"
+      ],
+      "recipes": [
+        "software",
+        "ai_firm",
+        "chip_fab",
+        "finance_office"
+      ],
+      "commodities": [
+        "ai_services",
+        "finance"
+      ],
+      "effects": {
+        "tech_tax_rate": 0.07,
+        "trade_regime": "free_trade",
+        "relations_delta": {
+          "DE": -20,
+          "FR": -20
+        }
+      },
+      "risk_warning": "Brusel a Berlín začínajú vyšetrovať daňový dumping."
+    },
+    {
+      "id": "sk_tig_3",
+      "branch": "tiger",
+      "x": 3,
+      "y": 4,
+      "days": 50,
+      "req": [
+        "sk_tig_1"
+      ],
+      "excl": [],
+      "name": "Twin City Bratislava–Viedeň",
+      "flavor": "Tridsať minút vlakom, jeden trh práce, tenké hranice. Produktivita Bratislavy letí k oblohe — a ceny bytov s ňou.",
+      "cities": [
+        "Bratislava"
+      ],
+      "commodities": [
+        "construction",
+        "finance"
+      ],
+      "effects": {
+        "city_prod_mult": {
+          "Bratislava": 1.28
+        },
+        "housing_price_mult": {
+          "Bratislava": 1.75
+        }
+      },
+      "risk_warning": "Bytová kríza vytláča robotníkov a služby z hlavného mesta."
+    },
+    {
+      "id": "sk_tig_4",
+      "branch": "tiger",
+      "x": 2,
+      "y": 5,
+      "days": 55,
+      "req": [
+        "sk_tig_2",
+        "sk_tig_3"
+      ],
+      "excl": [],
+      "name": "Kremíkové Košice & Jadrové dátové centrá",
+      "flavor": "Jadrové megawatty poháňajú najväčšie AI klastre v Strednej Európe.",
+      "cities": [
+        "Košice"
+      ],
+      "recipes": [
+        "data_center",
+        "chip_fab",
+        "ai_firm"
+      ],
+      "commodities": [
+        "electricity",
+        "compute",
+        "ai_services"
+      ],
+      "effects": {
+        "supply_mult": {
+          "compute": 1.35,
+          "ai_services": 1.35
+        }
+      }
+    },
+    {
+      "id": "sk_tig_5",
+      "branch": "tiger",
+      "x": 2,
+      "y": 6,
+      "days": 50,
+      "req": [
+        "sk_tig_4"
+      ],
+      "excl": [],
+      "name": "Dunajské offshore bankovníctvo",
+      "flavor": "Úprava Zákona o bankách 483/2001, prísne tajomstvo a zlaté víza. Peniaze z celej Európy tečú do Bratislavy.",
+      "laws": [
+        "sk_bank"
+      ],
+      "recipes": [
+        "offshore",
+        "invest_fund"
+      ],
+      "commodities": [
+        "finance"
+      ],
+      "effects": {
+        "min_reserve": 0.04,
+        "bank_deposits_mult": 2.2,
+        "loan_rate_delta": -0.018
+      },
+      "risk_warning": "Bankový sektor prerastá 4× HDP — akýkoľvek šok spustí Diamond-Dybvig bank run!"
+    },
+    {
+      "id": "sk_tig_6",
+      "branch": "tiger",
+      "x": 2,
+      "y": 7,
+      "days": 40,
+      "req": [
+        "sk_tig_5"
+      ],
+      "excl": [],
+      "name": "KRÍZA: Bytová revolta & Run na Bratislavskú burzu",
+      "flavor": "OECD hrozí čiernou listinou, ľudia v Bratislave nevládzu platiť nájom a vkladatelia stoja pred bankami.",
+      "cities": [
+        "Bratislava",
+        "Prešov"
+      ],
+      "commodities": [
+        "finance",
+        "construction"
+      ],
+      "event": "ev_sk_bank_run",
+      "effects": {
+        "bank_run_trigger": true
+      },
+      "risk_warning": "Vyber si medzi zmrazením výberov, cyperským bail-inom alebo kapituláciou pred EÚ."
+    },
+    {
+      "id": "sk_tig_7",
+      "branch": "tiger",
+      "x": 2,
+      "y": 8,
+      "days": 65,
+      "req": [
+        "sk_tig_6"
+      ],
+      "excl": [],
+      "name": "Švajčiarsko na Dunaji",
+      "flavor": "Najbohatší malý štát Strednej Európy — chrám technológií a kapitálu, v ktorom si priemerný človek byt nekúpi.",
+      "commodities": [
+        "finance",
+        "ai_services"
+      ],
+      "effects": {
+        "ending_id": "end_tiger",
+        "gdp_growth_add": 0.02
+      }
+    },
+    {
+      "id": "sk_cap_1",
+      "branch": "capture",
+      "x": 4,
+      "y": 3,
+      "days": 35,
+      "req": [
+        "sk_04"
+      ],
+      "excl": [
+        "sk_auto_1",
+        "sk_tig_1",
+        "sk_war_1",
+        "sk_aut_1"
+      ],
+      "name": "Večera v hoteli pod hradom",
+      "flavor": "V politike neexistujú ideológie, len rozpočet na najbližšie štyri roky a zoznam ľudí pri stole.",
+      "recipes": [
+        "construction_co",
+        "logistics_hub"
+      ],
+      "commodities": [
+        "construction",
+        "logistics"
+      ],
+      "effects": {
+        "influence_delta": 20,
+        "state_capture_delta": 15,
+        "no_bid_contracts": true
+      }
+    },
+    {
+      "id": "sk_cap_2",
+      "branch": "capture",
+      "x": 4,
+      "y": 4,
+      "days": 45,
+      "req": [
+        "sk_cap_1"
+      ],
+      "excl": [],
+      "name": "Kúpa štvrtého piliera (Noviny & TV)",
+      "flavor": "Kto vlastní správy, vlastní pravdu. Škandál, o ktorom sa nepíše, sa nikdy nestal.",
+      "recipes": [
+        "tv_station",
+        "newspaper",
+        "social_network"
+      ],
+      "effects": {
+        "scandal_mult": 0.35,
+        "media_power_mult": 2.0,
+        "state_capture_delta": 15
+      }
+    },
+    {
+      "id": "sk_cap_3",
+      "branch": "capture",
+      "x": 5,
+      "y": 4,
+      "days": 50,
+      "req": [
+        "sk_cap_1"
+      ],
+      "excl": [],
+      "name": "Lex-Oligarcha (Zákony na objednávku)",
+      "flavor": "Jedna nenápadná príloha v parlamente zlikviduje všetkých konkurentov cez 'licenčné požiadavky'.",
+      "effects": {
+        "rival_reduction": 0.45,
+        "player_margin_add": 0.3,
+        "state_capture_delta": 25,
+        "grey_share_delta": 0.08
+      },
+      "risk_warning": "Tvoje firmy rastú dvojnásobne, ale ne-captor podniky a celá ekonomika pomaly chradnú."
+    },
+    {
+      "id": "sk_cap_4",
+      "branch": "capture",
+      "x": 4,
+      "y": 5,
+      "days": 55,
+      "req": [
+        "sk_cap_2",
+        "sk_cap_3"
+      ],
+      "excl": [],
+      "name": "Dlhová slučka pre Ministerstvo financií",
+      "flavor": "Požičiaš vlastnej vláde za likvidačný úrok. Keď nevie splácať, vezmeš si elektrárne a prístav za pätinu ceny.",
+      "recipes": [
+        "nuclear_plant",
+        "cargo_port"
+      ],
+      "effects": {
+        "sovereign_collateral_seize": true,
+        "state_capture_delta": 20
+      },
+      "risk_warning": "Rozpočet štátu praská — transfery pre dôchodcov a chudobných sa zosekajú."
+    },
+    {
+      "id": "sk_cap_5",
+      "branch": "capture",
+      "x": 4,
+      "y": 6,
+      "days": 50,
+      "req": [
+        "sk_cap_4"
+      ],
+      "excl": [],
+      "name": "Zrušenie prokuratúry & Súkromný poriadok",
+      "flavor": "Žiadne kontroly, žiadne pokuty. A ak niekto štrajkuje pred bránou, príde súkromná bezpečnosť.",
+      "recipes": [
+        "pmc_unit"
+      ],
+      "commodities": [
+        "pmc",
+        "pmc_services"
+      ],
+      "effects": {
+        "audit_immunity": true,
+        "pmc_strike_breaking": true,
+        "political_risk_delta": 0.22,
+        "state_capture_delta": 20
+      },
+      "risk_warning": "State Capture nad 75 % — spúšťa konflikt s Bruselom a masový hnev verejnosti."
+    },
+    {
+      "id": "sk_cap_6",
+      "branch": "capture",
+      "x": 4,
+      "y": 7,
+      "days": 45,
+      "req": [
+        "sk_cap_5"
+      ],
+      "excl": [],
+      "name": "KRÍZA: Spis 'Karpatský kartel' & zmrazenie eurofondov",
+      "flavor": "Unikla nahrávka z poľovníckej chaty. Sto tisíc ľudí zaplnilo námestia a Brusel zastavil všetky platby.",
+      "cities": [
+        "Bratislava",
+        "Košice"
+      ],
+      "event": "ev_sk_capture_leak",
+      "effects": {
+        "eu_funds_frozen": true
+      },
+      "risk_warning": "Výnimočný stav cez PMC, obetovanie premiéra alebo zlatý padák do offshore."
+    },
+    {
+      "id": "sk_cap_7",
+      "branch": "capture",
+      "x": 4,
+      "y": 8,
+      "days": 70,
+      "req": [
+        "sk_cap_6"
+      ],
+      "excl": [],
+      "name": "Slovenská republika, a.s.",
+      "flavor": "Ústava je stanovy tvojho holdingu. Krajina ti patrí od Dunaja po Duklu.",
+      "effects": {
+        "ending_id": "end_capture",
+        "buy_country_discount": 0.35
+      }
+    },
+    {
+      "id": "sk_war_1",
+      "branch": "warlord",
+      "x": 6,
+      "y": 3,
+      "days": 40,
+      "req": [
+        "sk_04"
+      ],
+      "excl": [
+        "sk_auto_1",
+        "sk_tig_1",
+        "sk_cap_1",
+        "sk_aut_1"
+      ],
+      "name": "Oživenie Považia a Dubnice (Zákon 392/2011)",
+      "flavor": "Staré zbrojovky na Považí opäť hučia na tri smeny. Mier má nízke marže — munícia ide na dračku.",
+      "cities": [
+        "Žilina",
+        "Nitra"
+      ],
+      "laws": [
+        "sk_arms"
+      ],
+      "recipes": [
+        "arms_plant"
+      ],
+      "commodities": [
+        "arms",
+        "weapons"
+      ],
+      "effects": {
+        "arms_license_free": true,
+        "supply_mult": {
+          "arms": 1.4,
+          "weapons": 1.4
+        },
+        "trade_regime": "protectionism"
+      }
+    },
+    {
+      "id": "sk_war_2",
+      "branch": "warlord",
+      "x": 6,
+      "y": 4,
+      "days": 50,
+      "req": [
+        "sk_war_1"
+      ],
+      "excl": [],
+      "name": "Hra na dve strany (Duálny export)",
+      "flavor": "Oficiálne vyzbrojujeme spojencov. Cez schránky v Ázii posielame čipy a rozbušky aj na druhú stranu frontu.",
+      "recipes": [
+        "offshore",
+        "arms_plant"
+      ],
+      "commodities": [
+        "arms",
+        "electronics"
+      ],
+      "effects": {
+        "war_export_revenue_mult": 1.85,
+        "ofac_suspicion_add": 40
+      },
+      "risk_warning": "Vysoké riziko sekundárnych sankcií OFAC a odpojenia od SWIFT!"
+    },
+    {
+      "id": "sk_war_3",
+      "branch": "warlord",
+      "x": 7,
+      "y": 4,
+      "days": 45,
+      "req": [
+        "sk_war_1"
+      ],
+      "excl": [],
+      "name": "Veľké Kapušany: Kohútik Európy",
+      "flavor": "V zime nepotrebuješ armádu — stačí ovládať ventil na plyne a rafinériu v Bratislave.",
+      "cities": [
+        "Bratislava"
+      ],
+      "recipes": [
+        "gas_works",
+        "oil_refinery"
+      ],
+      "commodities": [
+        "natural_gas",
+        "fuel",
+        "crude_oil"
+      ],
+      "effects": {
+        "transit_toll_bonus": 0.3,
+        "relations_delta": {
+          "AT": -25,
+          "CZ": -25,
+          "HU": -20
+        }
+      }
+    },
+    {
+      "id": "sk_war_4",
+      "branch": "warlord",
+      "x": 6,
+      "y": 5,
+      "days": 50,
+      "req": [
+        "sk_war_2",
+        "sk_war_3"
+      ],
+      "excl": [],
+      "name": "Sýpka Žitného ostrova (Zatvorené silá)",
+      "flavor": "Skúpiš obilie a zamkneš silá na vývoz za trojnásobok. Kto chce doma chlieb, zaplatí vojnovú cenu.",
+      "commodities": [
+        "wheat",
+        "food_service"
+      ],
+      "effects": {
+        "hoard": {
+          "wheat": 0.45
+        },
+        "export_profit_mult": {
+          "wheat": 2.4
+        }
+      },
+      "risk_warning": "Chlieb v SK vystrelí o +60 % — chudobní a dôchodcovia hladujú, kaviarne krachujú!"
+    },
+    {
+      "id": "sk_war_5",
+      "branch": "warlord",
+      "x": 6,
+      "y": 6,
+      "days": 55,
+      "req": [
+        "sk_war_4"
+      ],
+      "excl": [],
+      "name": "Karpatská légia & Tieňový clearing mimo SWIFT",
+      "flavor": "Vlastná PMC stráži východné sklady a tvoje banky zúčtovávajú barter 'zbrane za ropu' mimo dosahu Bruselu.",
+      "recipes": [
+        "pmc_unit"
+      ],
+      "commodities": [
+        "pmc",
+        "crude_oil",
+        "arms"
+      ],
+      "effects": {
+        "swift_bypass_ready": true,
+        "shadow_tx_fee": 0.15
+      }
+    },
+    {
+      "id": "sk_war_6",
+      "branch": "warlord",
+      "x": 6,
+      "y": 7,
+      "days": 45,
+      "req": [
+        "sk_war_5"
+      ],
+      "excl": [],
+      "name": "KRÍZA: Operácia OFAC — SWIFT blackout",
+      "flavor": "Spravodajské služby zverejnili tvoje schránky. Západné banky zmrazili účty a vypli SWIFT.",
+      "event": "ev_sk_swift_blackout",
+      "effects": {
+        "sanctions_tier": 4
+      },
+      "risk_warning": "Bez pripraveného tieňového clearingu nasleduje do 30 dní bankrot."
+    },
+    {
+      "id": "sk_war_7",
+      "branch": "warlord",
+      "x": 6,
+      "y": 8,
+      "days": 65,
+      "req": [
+        "sk_war_6"
+      ],
+      "excl": [],
+      "name": "Obchodník s chaosom",
+      "flavor": "Kým svet horí, tvoje linky na Považí idú naplno. Najväčší výrobca munície na obyvateľa na planéte.",
+      "commodities": [
+        "arms",
+        "weapons"
+      ],
+      "effects": {
+        "ending_id": "end_warlord",
+        "global_war_profit_mult": 2.2
+      }
+    },
+    {
+      "id": "sk_aut_1",
+      "branch": "autarky",
+      "x": 8,
+      "y": 3,
+      "days": 50,
+      "req": [
+        "sk_04"
+      ],
+      "excl": [
+        "sk_auto_1",
+        "sk_tig_1",
+        "sk_cap_1",
+        "sk_war_1"
+      ],
+      "name": "Návrat Slovenskej koruny (SLOVEXIT z eura)",
+      "flavor": "Nechceme sadzby z Frankfurtu. Berieme späť vlastnú menu — aj za cenu inflačného šoku.",
+      "effects": {
+        "eurozone": false,
+        "inflation_shock": 0.1,
+        "export_mult": 1.14
+      },
+      "risk_warning": "Nemožná trojica: okamžitý skok inflácie a zdraženie všetkých dovozov!"
+    },
+    {
+      "id": "sk_aut_2",
+      "branch": "autarky",
+      "x": 8,
+      "y": 4,
+      "days": 45,
+      "req": [
+        "sk_aut_1"
+      ],
+      "excl": [],
+      "name": "Zatvorenie colnej brány",
+      "flavor": "Odchod z colného bloku EÚ, 80 % clo na dovoz a ochrana každej domácej pece.",
+      "commodities": [
+        "coffee",
+        "pharma",
+        "electronics",
+        "crude_oil"
+      ],
+      "effects": {
+        "trade_regime": "closed_trade",
+        "tariff_rate": 0.8
+      },
+      "risk_warning": "Armingtonov šok: bez vlastnej ropy, liekov a elektroniky ceny vystrelia na strop!"
+    },
+    {
+      "id": "sk_aut_3",
+      "branch": "autarky",
+      "x": 9,
+      "y": 4,
+      "days": 50,
+      "req": [
+        "sk_aut_1"
+      ],
+      "excl": [],
+      "name": "Povinné kvóty pre hute a družstvá",
+      "flavor": "Štátny plán povie, koľko pšenice a ocele odovzdáš a za akú cenu. Zvyšok si ľudia zoženú pod pultom.",
+      "recipes": [
+        "wheat_farm",
+        "livestock",
+        "steel_mill"
+      ],
+      "commodities": [
+        "wheat",
+        "meat",
+        "steel"
+      ],
+      "effects": {
+        "export_bans": {
+          "wheat": true,
+          "steel": true
+        },
+        "farm_output_mult": 0.85,
+        "grey_share_delta": 0.22
+      },
+      "risk_warning": "Explózia sivej zóny a pokles výroby na farmách."
+    },
+    {
+      "id": "sk_aut_4",
+      "branch": "autarky",
+      "x": 8,
+      "y": 5,
+      "days": 55,
+      "req": [
+        "sk_aut_2",
+        "sk_aut_3"
+      ],
+      "excl": [],
+      "name": "Znárodnenie bánk a rafinérie",
+      "flavor": "Cudzie banky ani rafinéria už nebudú vyvážať dividendy za hranice. Štát berie kľúče späť.",
+      "recipes": [
+        "oil_refinery"
+      ],
+      "commodities": [
+        "fuel",
+        "finance"
+      ],
+      "effects": {
+        "state_seizure_cash": 18000000,
+        "eu_retaliation_tariffs": 0.65
+      }
+    },
+    {
+      "id": "sk_aut_5",
+      "branch": "autarky",
+      "x": 8,
+      "y": 6,
+      "days": 50,
+      "req": [
+        "sk_aut_4"
+      ],
+      "excl": [],
+      "name": "Betónová mobilizácia (Paneláky 2.0)",
+      "flavor": "Masívna výstavba štátnych bytov po celej krajine dá prácu každému a roztočí domáci betón.",
+      "cities": [
+        "Bratislava",
+        "Košice",
+        "Prešov",
+        "Žilina"
+      ],
+      "recipes": [
+        "construction_co"
+      ],
+      "commodities": [
+        "construction"
+      ],
+      "effects": {
+        "supply_mult": {
+          "construction": 1.35
+        },
+        "unemployment_delta": -0.035,
+        "debt_gdp_delta": 0.14
+      }
+    },
+    {
+      "id": "sk_aut_6",
+      "branch": "autarky",
+      "x": 8,
+      "y": 7,
+      "days": 45,
+      "req": [
+        "sk_aut_5"
+      ],
+      "excl": [],
+      "name": "KRÍZA: Prídelové lístky, nedostatok liekov & Čierny trh",
+      "flavor": "Malý štát bez vlastnej ropy narazil na dno. Lekárne sú prázdne, nafta na lístky a gangy ovládajú hranice.",
+      "commodities": [
+        "pharma",
+        "fuel",
+        "crude_oil"
+      ],
+      "event": "ev_sk_autarky_crunch",
+      "effects": {
+        "sol_shock": -18
+      },
+      "risk_warning": "Prídelová diktatúra, surovinový vazal východu alebo tvrdý zásah MMF."
+    },
+    {
+      "id": "sk_aut_7",
+      "branch": "autarky",
+      "x": 8,
+      "y": 8,
+      "days": 65,
+      "req": [
+        "sk_aut_6"
+      ],
+      "excl": [],
+      "name": "Železná republika pod Kriváňom",
+      "flavor": "Chudobná, tvrdá, nikým nekúpená. Keď padne Wall Street aj Frankfurt, pod Tatrami sa nič nezmení.",
+      "effects": {
+        "ending_id": "end_autarky",
+        "global_crisis_immunity": true
+      }
+    },
+    {
+      "id": "sk_sec_1",
+      "branch": "secret_hegemon",
+      "x": 3,
+      "y": 9,
+      "days": 60,
+      "req": [],
+      "req_any": [
+        "sk_auto_7",
+        "sk_tig_7",
+        "sk_cap_7",
+        "sk_war_7"
+      ],
+      "excl": [],
+      "conditions": {
+        "any_of": [
+          "sk_gdp_eur >= 200e9",
+          "power_CZ >= 50",
+          "power_HU >= 50"
+        ]
+      },
+      "name": "Tichá akvizícia Prahy a Budapešti",
+      "flavor": "Desaťročia si veľkí kupovali nás. Teraz bratislavské fondy potichu skupujú české elektrárne a maďarské banky.",
+      "effects": {
+        "influence_neighbors": {
+          "CZ": 25,
+          "HU": 25
+        }
+      }
+    },
+    {
+      "id": "sk_sec_2",
+      "branch": "secret_hegemon",
+      "x": 3,
+      "y": 10,
+      "days": 55,
+      "req": [
+        "sk_sec_1"
+      ],
+      "excl": [],
+      "name": "Dunajsko-Karpatský energetický kartel",
+      "flavor": "Temelín, Paks aj Mochovce pod jedným dispečingom. Kto potrebuje elektrinu v Strednej Európe, volá do Bratislavy.",
+      "recipes": [
+        "nuclear_plant",
+        "gas_works"
+      ],
+      "commodities": [
+        "electricity",
+        "natural_gas"
+      ],
+      "effects": {
+        "regional_energy_monopoly": [
+          "SK",
+          "CZ",
+          "HU"
+        ]
+      }
+    },
+    {
+      "id": "sk_sec_3",
+      "branch": "secret_hegemon",
+      "x": 3,
+      "y": 11,
+      "days": 65,
+      "req": [
+        "sk_sec_2"
+      ],
+      "excl": [],
+      "name": "Spoločná burza a mena Karpát",
+      "flavor": "Stredná Európa už nečaká na Frankfurt. Bratislavská burza určuje tempo medzi Alpami a Tatrami.",
+      "cities": [
+        "Bratislava"
+      ],
+      "recipes": [
+        "stock_broker"
+      ],
+      "commodities": [
+        "finance"
+      ],
+      "effects": {
+        "demand_mult": {
+          "finance": 1.4
+        }
+      }
+    },
+    {
+      "id": "sk_sec_4",
+      "branch": "secret_hegemon",
+      "x": 3,
+      "y": 12,
+      "days": 50,
+      "req": [
+        "sk_sec_3"
+      ],
+      "excl": [],
+      "name": "Federácia rovných alebo Dlhový protektorát",
+      "flavor": "Historická chvíľa: obnovíme bratskú úniu ako rovný s rovným, alebo z nich cez dlhy spravíme satelity?",
+      "event": "ev_sk_carpathian_choice",
+      "effects": {},
+      "risk_warning": "Dlhový protektorát vyvolá nepriateľstvo Nemecka a Poľska."
+    },
+    {
+      "id": "sk_sec_5",
+      "branch": "secret_hegemon",
+      "x": 3,
+      "y": 13,
+      "days": 70,
+      "req": [
+        "sk_sec_4"
+      ],
+      "excl": [],
+      "name": "Nové centrum Európy",
+      "flavor": "Z 5-miliónovej montovne sa zrodilo impérium, pred ktorým skláňajú hlavu banky od Berlína po Čierne more.",
+      "effects": {
+        "ending_id": "end_hegemon"
+      }
+    },
+    {
+      "id": "sk_city_ba",
+      "branch": "domestic",
+      "x": 11,
+      "y": 0,
+      "days": 40,
+      "req": [
+        "sk_01"
+      ],
+      "excl": [],
+      "name": "Dunajský Manhattan (Bratislava)",
+      "flavor": "Mrakodrapy na brehu Dunaja, finančné centrá a prístav — a garsónka za cenu domu na východe.",
+      "cities": [
+        "Bratislava"
+      ],
+      "recipes": [
+        "cargo_port",
+        "finance_office"
+      ],
+      "commodities": [
+        "finance",
+        "construction"
+      ],
+      "effects": {
+        "city_prod_mult": {
+          "Bratislava": 1.18
+        },
+        "housing_price_mult": {
+          "Bratislava": 1.2
+        }
+      }
+    },
+    {
+      "id": "sk_city_ke",
+      "branch": "domestic",
+      "x": 11,
+      "y": 1,
+      "days": 45,
+      "req": [
+        "sk_01"
+      ],
+      "excl": [],
+      "name": "Východný pól rastu (Košice & Prešov)",
+      "flavor": "Aby mladí z východu nemuseli baliť kufre na vlak do Prahy.",
+      "cities": [
+        "Košice",
+        "Prešov"
+      ],
+      "recipes": [
+        "steel_mill",
+        "software"
+      ],
+      "commodities": [
+        "steel",
+        "ai_services"
+      ],
+      "effects": {
+        "cost_eur": 3500000,
+        "city_edu_delta": {
+          "Košice": 10,
+          "Prešov": 10
+        },
+        "brain_drain_mult": 0.65
+      }
+    },
+    {
+      "id": "sk_city_nr",
+      "branch": "domestic",
+      "x": 11,
+      "y": 2,
+      "days": 40,
+      "req": [
+        "sk_01"
+      ],
+      "excl": [],
+      "name": "Nitra: Medzi pásom a poľom",
+      "flavor": "Najkvalitnejšia orná pôda pod Zoborom — zabetónujeme ju pre halu, alebo nakŕmime vlastných ľudí?",
+      "cities": [
+        "Nitra"
+      ],
+      "recipes": [
+        "auto_plant",
+        "wheat_farm"
+      ],
+      "commodities": [
+        "automobiles",
+        "wheat",
+        "meat"
+      ],
+      "event": "ev_sk_nitra_land",
+      "effects": {}
+    },
+    {
+      "id": "sk_city_za",
+      "branch": "domestic",
+      "x": 11,
+      "y": 3,
+      "days": 40,
+      "req": [
+        "sk_02"
+      ],
+      "excl": [],
+      "name": "Severný priemyselný koridor (Žilina)",
+      "flavor": "Otvoriť železničný uzol na Kysuce, Ostravu a Sliezsko.",
+      "cities": [
+        "Žilina"
+      ],
+      "commodities": [
+        "logistics",
+        "automobiles",
+        "arms"
+      ],
+      "effects": {
+        "neighbor_freight_mult": {
+          "CZ": 0.82,
+          "PL": 0.82
+        }
+      }
+    },
+    {
+      "id": "sk_soc_health",
+      "branch": "domestic",
+      "x": 11,
+      "y": 4,
+      "days": 45,
+      "req": [
+        "sk_01"
+      ],
+      "excl": [],
+      "name": "Kolaps nemocníc alebo súkromná sieť",
+      "flavor": "Štátne nemocnice sa rozpadávajú a lekári dávajú výpovede. Zachrániš verejné, alebo na tom zarobíš?",
+      "recipes": [
+        "hospital",
+        "clinic",
+        "pharma_lab"
+      ],
+      "commodities": [
+        "pharma"
+      ],
+      "event": "ev_sk_hospitals",
+      "effects": {}
+    },
+    {
+      "id": "sk_soc_pension",
+      "branch": "domestic",
+      "x": 11,
+      "y": 5,
+      "days": 45,
+      "req": [
+        "sk_01"
+      ],
+      "excl": [],
+      "name": "Demografická bomba dôchodkov",
+      "flavor": "Dôchodcov pribúda, pracujúcich ubúda. Niekto ten účet zaplatiť musí.",
+      "event": "ev_sk_pensions",
+      "effects": {},
+      "risk_warning": "Buď rozzúriš firmy a strednú triedu odvodmi, alebo zrazíš dôchodcov pod hranicu chudoby."
+    }
+  ],
+  "events": [
+    {
+      "id": "ev_sk_regions",
+      "title": "List z regiónov",
+      "choices": [
+        {
+          "id": "a",
+          "label": "Staviť na bratislavský super-uzol",
+          "effects": {
+            "city_prod_mult": {
+              "Bratislava": 1.12
+            },
+            "housing_price_mult": {
+              "Bratislava": 1.1
+            }
+          }
+        },
+        {
+          "id": "b",
+          "label": "Poslať 2,5 mil. € do Košíc a Prešova",
+          "effects": {
+            "cost_eur": 2500000,
+            "city_edu_delta": {
+              "Košice": 8,
+              "Prešov": 8
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_sk_d1_tender",
+      "title": "Kto vyhrá tender na D1?",
+      "choices": [
+        {
+          "id": "a",
+          "label": "Čistý medzinárodný tender (−4 mil. €)",
+          "effects": {
+            "cost_eur": 4000000,
+            "domestic_freight_mult": 0.78,
+            "infra_delta": 0.08
+          }
+        },
+        {
+          "id": "b",
+          "label": "Zákazka 'našim ľuďom' (−1,5 mil. €, spis)",
+          "effects": {
+            "cost_eur": 1500000,
+            "domestic_freight_mult": 0.88,
+            "influence_delta": 15,
+            "set_flag": "flag_d1_scandal"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_sk_energy_choice",
+      "title": "Zdroj pre slovenské zásuvky",
+      "choices": [
+        {
+          "id": "a",
+          "label": "Spustiť nové bloky v Mochovciach",
+          "effects": {
+            "recipe_cost_mult": {
+              "nuclear_plant": 0.8
+            },
+            "supply_mult": {
+              "electricity": 1.18
+            }
+          }
+        },
+        {
+          "id": "b",
+          "label": "Tajný kontrakt na lacný východný plyn",
+          "effects": {
+            "price_mult": {
+              "natural_gas": 0.75
+            },
+            "relations_delta": {
+              "PL": -18,
+              "DE": -15
+            },
+            "set_flag": "flag_east_gas"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_sk_german_flu",
+      "title": "KRÍZA: Nemecká nádcha",
+      "choices": [
+        {
+          "id": "a",
+          "label": "Kurzarbeit na štátny dlh (+16 % dlh/HDP)",
+          "effects": {
+            "debt_gdp_delta": 0.16
+          }
+        },
+        {
+          "id": "b",
+          "label": "Masové prepúšťanie v automobilkách",
+          "effects": {
+            "unemployment_delta": 0.085,
+            "strike_risk": 0.65
+          }
+        },
+        {
+          "id": "c",
+          "label": "Predať závody ázijskému kapitálu",
+          "effects": {
+            "cash_eur": 15000000,
+            "relations_delta": {
+              "DE": -35,
+              "FR": -35
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_sk_bank_run",
+      "title": "KRÍZA: Run na Bratislavskú burzu",
+      "choices": [
+        {
+          "id": "a",
+          "label": "Zmraziť výbery (Suspension of Convertibility)",
+          "effects": {
+            "reputation_delta": -40,
+            "crime_delta": 15
+          }
+        },
+        {
+          "id": "b",
+          "label": "Cyperský bail-in (20 % zrážka veľkých vkladov)",
+          "effects": {
+            "elite_sol_delta": -25,
+            "finance_mult": 0.65
+          }
+        },
+        {
+          "id": "c",
+          "label": "Kapitulovať pred Bruselom (21 % daň, koniec raja)",
+          "effects": {
+            "corporate_tax": 0.21,
+            "min_reserve": 0.08,
+            "housing_price_mult": {
+              "Bratislava": 0.8
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_sk_capture_leak",
+      "title": "KRÍZA: Spis 'Karpatský kartel'",
+      "choices": [
+        {
+          "id": "a",
+          "label": "Nasadiť PMC a vyhlásiť výnimočný stav",
+          "effects": {
+            "gov": "autocracy",
+            "sanctions_tier": 2,
+            "corporate_tax": 0.05
+          }
+        },
+        {
+          "id": "b",
+          "label": "Obetovať premiéra ako bieleho koňa (−8 mil. €)",
+          "effects": {
+            "cost_eur": 8000000,
+            "influence_delta": -25,
+            "eu_funds_frozen": false
+          }
+        },
+        {
+          "id": "c",
+          "label": "Zlatý padák cez offshore do exilu",
+          "effects": {
+            "capital_flight": 0.8,
+            "home_bankrupt": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_sk_swift_blackout",
+      "title": "KRÍZA: Operácia OFAC — SWIFT blackout",
+      "choices": [
+        {
+          "id": "a",
+          "label": "Prepnúť na tieňový clearing a barter",
+          "requires_flag": "swift_bypass_ready",
+          "effects": {
+            "global_pariah": true,
+            "war_margin_mult": 2.5
+          }
+        },
+        {
+          "id": "b",
+          "label": "Zaplatiť pokutu 35 % hotovosti a kajať sa NATO",
+          "effects": {
+            "cash_mult": 0.65,
+            "sanctions_tier": 0
+          }
+        },
+        {
+          "id": "c",
+          "label": "Vyhlásiť totálnu vojnovú ekonomiku",
+          "effects": {
+            "trade_regime": "closed_trade",
+            "wage_mult": 0.8,
+            "gov": "autocracy"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_sk_autarky_crunch",
+      "title": "KRÍZA: Prídelové lístky & prázdne lekárne",
+      "choices": [
+        {
+          "id": "a",
+          "label": "Prídelový systém a železná päsť",
+          "effects": {
+            "gov": "autocracy",
+            "sol_cap": 35
+          }
+        },
+        {
+          "id": "b",
+          "label": "Surovinový pakt s východnou veľmocou",
+          "effects": {
+            "supply_mult": {
+              "crude_oil": 1.8,
+              "natural_gas": 1.6
+            },
+            "political_sovereignty": -40
+          }
+        },
+        {
+          "id": "c",
+          "label": "Núdzová misia MMF a otvorenie hraníc",
+          "effects": {
+            "trade_regime": "trade_bloc",
+            "approval_delta": -0.3,
+            "debt_gdp_delta": -0.1
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_sk_carpathian_choice",
+      "title": "Osud Strednej Európy",
+      "choices": [
+        {
+          "id": "a",
+          "label": "Obnova Česko-Slovenskej & Karpatskej únie rovných",
+          "effects": {
+            "new_trade_bloc": [
+              "SK",
+              "CZ",
+              "HU"
+            ],
+            "relations_delta": {
+              "CZ": 40,
+              "HU": 35
+            }
+          }
+        },
+        {
+          "id": "b",
+          "label": "Dlhový protektorát Bratislavy (brutálna cesta)",
+          "effects": {
+            "vassal_tribute": [
+              "CZ",
+              "HU"
+            ],
+            "relations_delta": {
+              "DE": -45,
+              "PL": -40
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_sk_nitra_land",
+      "title": "Nitra: Pás alebo obilie?",
+      "choices": [
+        {
+          "id": "a",
+          "label": "Zabetónovať pôdu pre automobilku",
+          "effects": {
+            "supply_mult": {
+              "automobiles": 1.15,
+              "wheat": 0.88
+            }
+          }
+        },
+        {
+          "id": "b",
+          "label": "Potravinársky klaster Žitného ostrova",
+          "effects": {
+            "supply_mult": {
+              "wheat": 1.22,
+              "meat": 1.18
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_sk_hospitals",
+      "title": "Slovenské zdravotníctvo na hrane",
+      "choices": [
+        {
+          "id": "a",
+          "label": "Zachrániť verejné nemocnice (+3 % dlh/HDP)",
+          "effects": {
+            "debt_gdp_delta": 0.03,
+            "supply_mult": {
+              "pharma": 1.2
+            },
+            "sol_delta": 6
+          }
+        },
+        {
+          "id": "b",
+          "label": "Sprivatizovať cez vlastné kliniky a nemocnice",
+          "effects": {
+            "recipe_profit_mult": {
+              "hospital": 1.35,
+              "clinic": 1.35
+            },
+            "poor_sol_delta": -10
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_sk_pensions",
+      "title": "Demografická bomba dôchodkov",
+      "choices": [
+        {
+          "id": "a",
+          "label": "Zdvihnúť odvody na mzdy (+8 %)",
+          "effects": {
+            "wage_mult": 1.08,
+            "retirees_sol_delta": 8
+          }
+        },
+        {
+          "id": "b",
+          "label": "Osekať dôchodky o 20 %",
+          "effects": {
+            "retirees_income_mult": 0.8,
+            "debt_gdp_delta": -0.05,
+            "approval_delta": -0.18
+          }
+        }
+      ]
+    }
+  ],
+  "endings": [
+    {
+      "id": "end_detroit",
+      "title": "Zlatá montovňa pod Nemeckom",
+      "branch": "detroit"
+    },
+    {
+      "id": "end_tiger",
+      "title": "Švajčiarsko na Dunaji",
+      "branch": "tiger"
+    },
+    {
+      "id": "end_capture",
+      "title": "Slovenská republika, a.s.",
+      "branch": "capture"
+    },
+    {
+      "id": "end_warlord",
+      "title": "Arzenál a tieň Európy",
+      "branch": "warlord"
+    },
+    {
+      "id": "end_autarky",
+      "title": "Železná pevnosť pod Kriváňom",
+      "branch": "autarky"
+    },
+    {
+      "id": "end_hegemon",
+      "title": "Karpatský hegemón — Nové centrum Európy",
+      "branch": "secret_hegemon"
+    }
+  ]
+}

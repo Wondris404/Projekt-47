@@ -1409,6 +1409,7 @@ func _on_menu_load(slot: int) -> void:
 		main_menu.visible = false
 	_research_sig = ""
 	_focus_sig = ""
+	_national_sig = ""
 	_clear_place_city()
 	_refresh_label()
 	_ensure_zombie_ui()
@@ -1519,6 +1520,7 @@ func _on_start(cfg: Dictionary = {}) -> void:
 		print("P47_RUN start day %d" % GameState.day_index)
 	_research_sig = ""
 	_focus_sig = ""
+	_national_sig = ""
 	_clear_place_city()
 	_reset_new_game_ui(iso)
 	_refresh_label()
@@ -3267,9 +3269,14 @@ var rival_label: Label
 var focus_label: Label
 var focus_box
 var focus_bar: ProgressBar
+var national_label: Label
+var national_box
+var national_confirm: ConfirmationDialog
+var _national_pending: String = ""
 var city_panel: PanelContainer
 var city_label: Label
 var _focus_sig = ""
+var _national_sig = ""
 
 func bank_detail_text(b: Dictionary) -> String:
 	var out = BankProducts.text(b) + "\nPrísnosť schvaľovania %d %%\n\n" % int(float(b.get("strictness", 0.5)) * 100)
@@ -3570,6 +3577,38 @@ func _build_juan4_tabs(pol_tab: Node, focus_tab: Node) -> void:
 	rival_label = Label.new()
 	rival_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	pol_tab.add_child(rival_label)
+	var nh = Label.new()
+	nh.text = "NÁRODNÝ PRÍBEH"
+	nh.theme_type_variation = "HeaderLabel"
+	pol_tab.add_child(nh)
+	national_label = Label.new()
+	national_label.name = "NationalLabel"
+	national_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	pol_tab.add_child(national_label)
+	var nsc = ScrollContainer.new()
+	nsc.name = "NationalScroll"
+	nsc.custom_minimum_size = Vector2(0, 360)
+	nsc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_ALWAYS
+	nsc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_ALWAYS
+	pol_tab.add_child(nsc)
+	national_box = preload("res://scripts/ui/national_focus_view.gd").new()
+	national_box.name = "NationalTree"
+	national_box.national_pressed.connect(_on_national)
+	nsc.add_child(national_box)
+	var ntip = Label.new()
+	ntip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	ntip.text = "Vetvy: Kmeň, Detroit Európy, Tatra Valley, Naši ľudia, Karpatské železo, Pevnosť Tatry, Tichá hegemónia, Mestá. Ťahaj posuvníkmi. Naraz beží jeden národný cieľ, popri firemných. Červené × zatvára ostatné doktríny."
+	pol_tab.add_child(ntip)
+	national_confirm = ConfirmationDialog.new()
+	national_confirm.name = "NationalConfirm"
+	national_confirm.title = "Zatvorenie vetvy"
+	national_confirm.dialog_text = "Táto vetva zatvorí ostatné doktríny."
+	national_confirm.dialog_autowrap = true
+	national_confirm.ok_button_text = "Zatvoriť ostatné vetvy"
+	national_confirm.cancel_button_text = "Zrušiť"
+	national_confirm.confirmed.connect(_on_national_confirmed)
+	national_confirm.canceled.connect(func(): _national_pending = "")
+	add_child(national_confirm)
 	var fh = Label.new()
 	fh.text = "FIREMNÉ CIELE (strom vplyvu)"
 	fh.theme_type_variation = "HeaderLabel"
@@ -3669,6 +3708,7 @@ func _refresh_juan4() -> void:
 		if sig != _focus_sig:
 			_focus_sig = sig
 			_rebuild_focus()
+	_refresh_national()
 
 func _rebuild_focus() -> void:
 	var st = PoliticsSystem.focus_state() if GameState.running else {"current": "", "left": 0}
@@ -3688,6 +3728,65 @@ func _rebuild_focus() -> void:
 	if focus_bar:
 		focus_bar.value = PoliticsSystem.focus_progress() if GameState.running else 0.0
 	focus_box.rebuild()
+
+func _refresh_national() -> void:
+	if national_label == null and national_box == null:
+		return
+	var iso := ""
+	var st: Dictionary = {"done": [], "current": "", "left": 0}
+	if GameState.running:
+		iso = str(GameState.player.get("home", ""))
+		st = PoliticsSystem.national_state()
+	if national_label:
+		if not PoliticsSystem.has_national_tree(iso):
+			national_label.text = PoliticsSystem.NO_NATIONAL
+		else:
+			var title = str(PoliticsSystem.national_doc(iso).get("title", ""))
+			var cur = str(st.get("current", ""))
+			if cur != "":
+				national_label.text = "%s\nBeží: %s (zostáva %d dní)" % [title, str(PoliticsSystem.national_def(iso, cur).get("name", cur)), int(st.get("left", 0))]
+			else:
+				var done_n = 0
+				if typeof(st.get("done", [])) == TYPE_ARRAY:
+					done_n = st.get("done", []).size()
+				national_label.text = "%s\nSplnené národné ciele: %d." % [title, done_n]
+	if national_box == null:
+		return
+	var tree_sig = "%s|%s|%s" % [iso, str(st.get("done", [])), str(st.get("current", ""))]
+	if tree_sig != _national_sig:
+		_national_sig = tree_sig
+		national_box.rebuild()
+
+func _on_national(fid: String) -> void:
+	if not GameState.running:
+		_on_start()
+	var iso = str(GameState.player.get("home", ""))
+	var node = PoliticsSystem.national_def(iso, fid)
+	var excl = node.get("excl", [])
+	if typeof(excl) == TYPE_ARRAY and excl.size() > 0:
+		_national_pending = fid
+		var names: PackedStringArray = PackedStringArray()
+		for ex in excl:
+			names.append(str(PoliticsSystem.national_def(iso, str(ex)).get("name", ex)))
+		if national_confirm:
+			national_confirm.dialog_text = "Táto vetva zatvorí ostatné doktríny: %s." % ", ".join(names)
+			national_confirm.popup_centered()
+		return
+	_start_national_now(fid)
+
+func _on_national_confirmed() -> void:
+	var fid = _national_pending
+	_national_pending = ""
+	if fid != "":
+		_start_national_now(fid)
+
+func _start_national_now(fid: String) -> void:
+	var iso = str(GameState.player.get("home", ""))
+	var err = PoliticsSystem.start_national(iso, fid)
+	var nm = str(PoliticsSystem.national_def(iso, fid).get("name", fid))
+	_feedback("Národný cieľ: %s" % (nm + " začatý." if err == "" else err), err == "")
+	_national_sig = ""
+	_refresh_label()
 
 # ===== JUAN5: strom vyskumu =====
 var research_box

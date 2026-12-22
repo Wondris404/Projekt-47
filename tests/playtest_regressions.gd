@@ -478,5 +478,87 @@ func run_host(game: Node) -> void:
 	var err_m0 := str(game._dev_error_text())
 	_check(err_m0.find("focus_entered") < 0 and err_m0.find("tree_exited") < 0 and err_m0.find("freed") < 0, "m0_errors_quiet", err_m0.replace("\n", " | "))
 
+	var cat_errs: PackedStringArray = DataLoader.history_catalog_errors()
+	_check(cat_errs.is_empty(), "sk_history_catalog", " ".join(cat_errs))
+	_check(not DataLoader.focus_trees.has("SK") and not DataLoader.focus_by_id.has("sk_01"), "sk_not_in_catalog")
+	var sk_doc: Dictionary = DataLoader.national_focus.get("SK", {})
+	var sk_nodes: Array = sk_doc.get("nodes", []) if typeof(sk_doc.get("nodes", [])) == TYPE_ARRAY else []
+	_check(sk_nodes.size() == 50 and str(sk_doc.get("country_iso", "")) == "SK", "sk_tree_loaded", str(sk_nodes.size()))
+	_check(not PoliticsSystem.has_national_tree("DE") and not PoliticsSystem.has_national_tree("CZ"), "sk_only_slovakia")
+	_check(PoliticsSystem.national_blurb("DE") == PoliticsSystem.NO_NATIONAL, "sk_sentence_de", PoliticsSystem.national_blurb("DE"))
+	_check(PoliticsSystem.national_blurb("CZ") == PoliticsSystem.NO_NATIONAL, "sk_sentence_cz", PoliticsSystem.national_blurb("CZ"))
+	var sec = PoliticsSystem.national_def("SK", "sk_sec_1")
+	_check(not sec.is_empty() and typeof(sec.get("req", null)) == TYPE_ARRAY and sec.get("req", ["x"]).size() == 0, "sk_secret_req_empty", str(sec.get("req", "missing")))
+	_check(PoliticsSystem.focus_available("ind1"), "sk_corporate_ind1_before")
+	var tax_before: float = LawSystem.corporate_tax("SK")
+	var wage_before: float = LawSystem.wage_mult("SK")
+	game.show_tab("Politika")
+	game._national_sig = ""
+	game._refresh_national()
+	await _frames(game, 2)
+	var nbtn: Button = game.national_box.find_child("National_sk_01", true, false) as Button
+	_check(nbtn != null and not nbtn.disabled and nbtn.text.find("Audit") >= 0, "sk_ui_sk01", nbtn.text if nbtn else "null")
+	var dlg = game.find_child("NationalConfirm", true, false)
+	_check(dlg != null, "sk_confirm_dialog", str(dlg))
+	if nbtn != null:
+		await _press(game, nbtn)
+	_check(str(PoliticsSystem.national_state().get("current", "")) == "sk_01", "sk_started_sk01", str(PoliticsSystem.national_state().get("current", "")))
+	_check(not PoliticsSystem.national_available("SK", "sk_auto_1"), "sk_auto_locked")
+	var home_err := PoliticsSystem.start_national("DE", "sk_01")
+	_check(home_err != "", "sk_refuses_other_home", home_err)
+	var guard := 0
+	while str(PoliticsSystem.national_state().get("current", "")) != "" and guard < 400:
+		PoliticsSystem.daily()
+		guard += 1
+	_check(PoliticsSystem.national_done("sk_01") and guard < 400, "sk_done_sk_01", "guard=%d" % guard)
+	for step_id in ["sk_02", "sk_03", "sk_04", "sk_auto_1", "sk_auto_2"]:
+		var start_err := PoliticsSystem.start_national("SK", step_id)
+		_check(start_err == "", "sk_start_" + step_id, start_err)
+		guard = 0
+		while str(PoliticsSystem.national_state().get("current", "")) != "" and guard < 400:
+			PoliticsSystem.daily()
+			guard += 1
+		_check(PoliticsSystem.national_done(step_id) and guard < 400, "sk_done_" + step_id, "guard=%d err=%s" % [guard, start_err])
+	_check(not PoliticsSystem.national_available("SK", "sk_tig_1"), "sk_tig_closed")
+	_check(PoliticsSystem.national_available("SK", "sk_sec_1"), "sk_secret_still_open")
+	_check(PoliticsSystem.focus_available("ind1"), "sk_corporate_ind1_after")
+	var corp_done: Array = GameState.ext.get("focus", {}).get("done", []) if typeof(GameState.ext.get("focus", {})) == TYPE_DICTIONARY else []
+	_check(not ("sk_01" in corp_done) and not ("sk_auto_1" in corp_done), "sk_not_in_corporate_done", str(corp_done))
+	var tax_after: float = LawSystem.corporate_tax("SK")
+	var wage_after: float = LawSystem.wage_mult("SK")
+	_check(abs(tax_after - 0.13) < 0.0001 and abs(tax_before - 0.13) > 0.0001, "sk_tax_013", "before=%.4f after=%.4f" % [tax_before, tax_after])
+	_check(abs(wage_after - 0.86) < 0.0001 and abs(wage_before - 0.86) > 0.0001, "sk_wage_086", "before=%.4f after=%.4f" % [wage_before, wage_after])
+	var trade_v = GameState.ext.get("trade", {})
+	var row: Dictionary = {}
+	if typeof(trade_v) == TYPE_DICTIONARY and typeof(trade_v.get("SK", null)) == TYPE_DICTIONARY:
+		row = trade_v["SK"]
+	_check(str(row.get("pending_regime", "")) == "trade_bloc" and int(row.get("apply_day", -1)) == int(GameState.day_index) + 7, "sk_regime_pending", "regime=%s pending=%s apply=%s day=%s" % [str(row.get("regime", "")), str(row.get("pending_regime", "")), str(row.get("apply_day", "")), str(GameState.day_index)])
+	var saw_recipe := false
+	var logged = PoliticsSystem.national_state().get("logged", [])
+	if typeof(logged) == TYPE_ARRAY:
+		for entry in logged:
+			if typeof(entry) == TYPE_DICTIONARY and typeof(entry.get("effects", null)) == TYPE_DICTIONARY and entry["effects"].has("recipe_cost_mult"):
+				saw_recipe = true
+	_check(saw_recipe and not DataLoader.recipes.get("cafe", {}).has("recipe_cost_mult"), "sk_recipe_stored_not_applied")
+	PoliticsSystem._apply_national_effects("SK", PoliticsSystem.national_def("SK", "sk_war_4").get("effects", {}))
+	var hoard = GameState.ext.get("trade", {}).get("SK", {}).get("hoard", {})
+	_check(typeof(hoard) == TYPE_DICTIONARY and abs(float(hoard.get("wheat", 0.0)) - 0.45) < 0.001, "sk_hoard_wheat", str(hoard))
+	PoliticsSystem._apply_national_effects("SK", PoliticsSystem.national_def("SK", "sk_aut_3").get("effects", {}))
+	var bans = GameState.ext.get("trade", {}).get("SK", {}).get("export_bans", {})
+	_check(typeof(bans) == TYPE_DICTIONARY and bool(bans.get("wheat", false)) and bool(bans.get("steel", false)), "sk_export_bans", str(bans))
+	var blob := ""
+	for news_row in gs.news:
+		if typeof(news_row) == TYPE_DICTIONARY:
+			blob += str(news_row.get("text", "")) + "\n"
+	_check(blob.find("predmestím Viedne") >= 0, "sk_flavor_news")
+	_check(blob.find("List z regiónov") >= 0, "sk_event_news")
+	game._national_sig = ""
+	game._refresh_national()
+	await _frames(game, 2)
+	var done_btn: Button = game.national_box.find_child("National_sk_01", true, false) as Button
+	_check(done_btn != null and done_btn.text.begins_with("✔"), "sk_ui_done_mark", done_btn.text if done_btn else "null")
+	var err_sk := str(game._dev_error_text())
+	_check(err_sk.find("focus_entered") < 0 and err_sk.find("tree_exited") < 0 and err_sk.find("freed") < 0, "sk_errors_quiet", err_sk.replace("\n", " | "))
+
 	print("PLAYTEST_REGRESSIONS_DONE failures=%d" % failures)
 	game.get_tree().quit(1 if failures > 0 else 0)

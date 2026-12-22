@@ -19,6 +19,7 @@ var tech_nodes: Array = []
 var tech_by_id = {}
 var focus_trees = {}
 var focus_by_id = {}
+var national_focus = {}  # iso -> Evin pribeh (req/excl/days). Nie je sucastou historickeho katalogu.
 var forecasts: Array = []
 var forecast_by_id = {}
 var usd_per_eur = 1.08
@@ -165,6 +166,7 @@ func load_all() -> void:
 			"countries": {"SK": [{"id": "sk_tax", "name": "Zákon o dani z príjmov", "area": "tax", "corporate_tax": 0.21}]}
 		}
 	_load_history_catalogs()
+	_load_national_focus()
 
 func _load_history_catalogs() -> void:
 	tech_nodes = []
@@ -195,6 +197,20 @@ func _load_history_catalogs() -> void:
 			forecast_by_id[str(row.get("id", ""))] = row
 	else:
 		errors.append("forecasts.json")
+
+# Narodny pribeh je samostatny subor. Historicky katalog (focus_trees.json) ho necita.
+func _load_national_focus() -> void:
+	national_focus = {}
+	var doc = _read("res://data/national_focus_sk.json")
+	if typeof(doc) != TYPE_DICTIONARY:
+		errors.append("national_focus_sk.json")
+		return
+	var iso = str(doc.get("country_iso", ""))
+	var nodes = doc.get("nodes", null)
+	if iso == "" or typeof(nodes) != TYPE_ARRAY or nodes.size() == 0:
+		errors.append("national_focus_sk.json")
+		return
+	national_focus[iso] = doc
 
 func history_catalog_errors() -> PackedStringArray:
 	var out: PackedStringArray = PackedStringArray()
