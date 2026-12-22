@@ -126,17 +126,18 @@ func new_game(cfg: Dictionary) -> void:
 		},
 	}
 	BankingSystem.setup_central()
+	ext = {}
 	MarketSystem.init_books()
 	_fill_e1_fields()
 	GeopoliticsSystem.setup()
 	AgentSystem.spawn_ai()
-	ext = {}
 	game_settings = {
 		"zombie_mode": bool(cfg.get("zombie_mode", false)),
 		"zombie_start_money": int(cfg.get("zombie_start_money", 0)),
 	}
 	zombie = {}
 	PoliticsSystem.setup()  # JUAN4
+	PopulationSystem.ensure()
 	RivalSystem.setup()
 	_open_starter(float(cfg.get("loan", 250000.0)), int(cfg.get("years", 5)), home)
 	var scenario = str(cfg.get("scenario", "sandbox"))
@@ -1068,6 +1069,8 @@ func from_dict(d: Dictionary) -> String:
 		_migrate_v1_bonds()
 	if int(d.get("v", 1)) < 3:
 		_migrate_v2_to_v3()
+	if has_node("/root/PopulationSystem"):
+		PopulationSystem.ensure()
 	return ""
 
 # v1 -> v2: dlhopisy z knihy mali kupon = cena/100 (napr. 1.0 = 100 %/rok); prepocitaj na statny vynos krajiny.

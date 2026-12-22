@@ -77,7 +77,17 @@ func minister_sheet(iso: String) -> Dictionary:
 		"n_ai_firms": n_ai,
 	}
 
+func set_wage_mult(iso: String, mult: float) -> float:
+	if not GameState.world.has(iso):
+		return -1.0
+	var applied = clampf(mult, 0.25, 3.0)
+	GameState.world[iso]["wage_override"] = applied
+	return applied
+
 func wage_mult(iso: String) -> float:
+	var country: Dictionary = GameState.world.get(iso, {})
+	if country.has("wage_override"):
+		return float(country.wage_override)
 	for row in statutes(iso):
 		if str(row.get("area", "")) == "labor":
 			return float(row.get("wage_mult", 1.0))
@@ -110,6 +120,8 @@ func arms_export_allowed(src: String, dst: String) -> bool:
 func in_customs_union(a: String, b: String) -> bool:
 	if a == b:
 		return true
+	if has_node("/root/MarketSystem"):
+		return MarketSystem.same_trade_bloc(a, b)
 	var ca: Dictionary = DataLoader.countries.get(a, {})
 	var cb: Dictionary = DataLoader.countries.get(b, {})
 	return bool(ca.get("eu", false)) and bool(cb.get("eu", false))

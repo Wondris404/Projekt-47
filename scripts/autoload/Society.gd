@@ -135,7 +135,10 @@ func crime_base(iso: String, city_name: String) -> float:
 	var c: Dictionary = TerrainSystem.city_named(iso, city_name)
 	var pop = float(c.get("pop", 200000.0))
 	var size = clampf(log(maxf(pop, 10000.0) / 10000.0) / log(1000.0), 0.0, 1.0)
-	return clampf(8.0 + u * 180.0 + poverty * 28.0 + risk * 30.0 + size * 10.0, 3.0, 90.0)
+	var hunger = 0.0
+	if has_node("/root/PopulationSystem"):
+		hunger = PopulationSystem.survival_deficit(iso)
+	return clampf(8.0 + u * 180.0 + poverty * 28.0 + risk * 30.0 + size * 10.0 + hunger * 12.0, 3.0, 90.0)
 
 func edu_base(iso: String) -> float:
 	return clampf(25.0 + 50.0 * clampf(_gdp_pc_eur(iso) / 55000.0, 0.0, 1.0), 20.0, 80.0)

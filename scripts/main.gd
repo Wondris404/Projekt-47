@@ -158,6 +158,8 @@ func _ready() -> void:
 		elif args.size() > 0 and str(args[0]) == "society_ui":  # JUAN-P47: GUI skuska novych panelov
 			_society_ui()
 			return
+		elif args.size() > 0 and str(args[0]) == "economy_bots":
+			exit_code = load("res://tests/economy_bots_trade.gd").new().run()
 		elif args.size() > 0 and str(args[0]) == "playtest_regressions":
 			if map and is_instance_valid(map):
 				remove_child(map)
@@ -3698,6 +3700,8 @@ func city_text(iso: String, city_name: String) -> String:
 	out += "Budovy: radnica, %d kancelárií a obchodov, %d priemyselných zón\n" % [maxi(1, int(pop / 50000.0)), maxi(1, int(pop / 400000.0))]
 	out += "Tvoje firmy tu: %s\nKonkurencia v meste: %d\nVoľné parcely: %d / %d" % [", ".join(mine) if mine.size() > 0 else "žiadne", others, maxi(0, plots - used), plots]
 	out += "\n" + city_share_text(iso, city_name, mine.size(), others)
+	if has_node("/root/PopulationSystem"):
+		out += "\n" + PopulationSystem.panel_text(iso)
 	return out
 
 # JUAN19: kolko % budov v meste vlastnis

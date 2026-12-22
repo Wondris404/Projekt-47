@@ -87,6 +87,8 @@ const CAP_TAU = 60.0   # dni: kapacita (dref) nasleduje referencny dopyt (EMA)
 const WAR_OPENNESS = 0.55
 
 func reset_runtime() -> void:
+	if has_node("/root/PopulationSystem"):
+		PopulationSystem.reset_runtime()
 	_cw.clear()
 	_cw_day = -1
 	_ram_day = -1
@@ -188,6 +190,10 @@ func begin_day_start() -> void:
 	_begin_index = 0
 
 func begin_day_step() -> bool:
+	if _begin_stage == 0 and _begin_index == 0:
+		if has_node("/root/PopulationSystem"):
+			PopulationSystem.prepare_day(_active, _dt)
+		_apply_pending_regimes()
 	match _begin_stage:
 		0:
 			_begin_index = _demand_fast_chunk(_begin_index, _BEGIN_COMMODITY_CHUNK)
@@ -269,8 +275,16 @@ func trade_routes_chunk(start: int, count: int) -> int:
 			if str(ex.iso) == str(im.iso):
 				ii += 1
 				continue
+			if export_banned(str(ex.iso), cid):
+				ei += 1
+				continue
 			var freight = freight_unit(str(ex.iso), str(im.iso), cid)
-			if float(im.price) < float(ex.price) + freight:
+			var tar = effective_tariff(str(ex.iso), str(im.iso), cid)
+			if tar <= 0.0:
+				if float(im.price) < float(ex.price) + freight:
+					ii += 1
+					continue
+			elif float(im.price) <= float(ex.price) * (1.0 + tar) + freight:
 				ii += 1
 				continue
 			var src: Dictionary = _book(ex.iso, cid)
@@ -288,6 +302,8 @@ func trade_routes_chunk(start: int, count: int) -> int:
 			var fee = freight * qty
 			freight_pool[str(ex.iso)] = float(freight_pool.get(str(ex.iso), 0.0)) + fee * 0.5
 			freight_pool[str(im.iso)] = float(freight_pool.get(str(im.iso), 0.0)) + fee * 0.5
+			if tar > 0.0:
+				_add_tariff_rev(str(im.iso), tar * float(ex.price) * qty)
 			ei += 1
 			ii += 1
 	return end
@@ -620,6 +636,8 @@ func _demand_fast_chunk(start: int, count: int) -> int:
 			var px = float(book.get("price", 1.0))
 			var gdp_eur: float = x.gdp_eur
 			var spend = gdp_eur * w0 * lerpf(pm, rm, float(x.rich)) / 365.0
+			if PopulationSystem.replaces_spend(cid):
+				spend = PopulationSystem.household_spend(iso, cid)
 			var pf = product / max(population, 1.0) * float(x.unemp)
 			var dn = spend / max(px, 0.05) * pow(max(float(bp if bp != null else px), 0.05) / max(px, 0.05), elas) * pf
 			var dr = spend / max(base, 0.05) * pow(max(float(bp if bp != null else base), 0.05) / max(base, 0.05), elas) * pf / max(tod, 0.01)
@@ -708,6 +726,7 @@ func _ctx(iso: String) -> Dictionary:
 		"mil": float(c.get("military_share", 0.015)),
 		"books": _books_of(iso),
 		"grp": str(c.get("holiday_group", "secular")),
+		"iso": iso,
 	}
 
 func _factors_fast(iso: String, x: Dictionary, cid: String, tod: float) -> Dictionary:
@@ -724,6 +743,8 @@ func _demand_fast(x: Dictionary, cid: String, com: Dictionary, px: float, f: Dic
 	var w = float(com.get("weight", 0.01))
 	w *= lerpf(float(com.get("poor_mult", 1.0)), float(com.get("rich_mult", 1.0)), float(x.rich))
 	var spend = gdp_eur * w / 365.0
+	if PopulationSystem.replaces_spend(cid):
+		spend = PopulationSystem.household_spend(str(x.get("iso", "")), cid)
 	var qty = spend / max(px, 0.05)
 	var elas = float(com.get("elasticity", 0.4))
 	qty *= pow(max(float(com.get("base_price", px)), 0.05) / max(px, 0.05), elas)
@@ -888,7 +909,7 @@ func _supply_prepare(lod: bool) -> void:
 		if not GameState.markets.has(iso):
 			GameState.markets[iso] = {}
 		books.append(GameState.markets[iso])
-		phis.append(float(open.get(iso, 1.0)))
+		phis.append(clampf(float(open.get(iso, 1.0)) * regime_phi(str(iso)), 0.02, 1.0))
 		act.append((not lod) or _active.has(iso))
 		var cw: Dictionary = GameState.world.get(iso, {})
 		sis.append(TimeSystem.season_index(float(cw.get("lat", 0.0))))
@@ -979,6 +1000,9 @@ func _supply_chunk(start: int, count: int) -> int:
 			if tradable:
 				var phi = phis[i]
 				s2 = (1.0 - phi) * s2 + phi * f * dr3
+			var hoard = _hoard_frac(str(ids[i]), cid)
+			if hoard > 0.0:
+				s2 *= (1.0 - hoard)
 			sup_day[str(ids[i]) + "|" + cid] = max(s2, 0.05 * dr3)
 	return end
 
@@ -993,6 +1017,8 @@ func _one_demand(iso: String, cid: String, px_override: float = -1.0, cached: bo
 	var w = float(com.get("weight", 0.01))
 	w *= lerpf(float(com.get("poor_mult", 1.0)), float(com.get("rich_mult", 1.0)), rich)
 	var spend = gdp_eur * w / 365.0
+	if PopulationSystem.replaces_spend(cid):
+		spend = PopulationSystem.household_spend(iso, cid)
 	var px = px_override if px_override > 0.0 else price(iso, cid)
 	var qty = spend / max(px, 0.05)
 	var elas = float(com.get("elasticity", 0.4))
@@ -1012,3 +1038,202 @@ func _one_demand(iso: String, cid: String, px_override: float = -1.0, cached: bo
 		var mil = float(c.get("military_share", 0.015))
 		qty += (gdp_eur * mil * 0.22 / 365.0) / max(px, 0.05)
 	return max(0.0, qty)
+
+const TRADE_REGIMES: Array = ["free_trade", "trade_bloc", "protectionism", "closed_trade"]
+
+func _trade_row(iso: String) -> Dictionary:
+	var ext = GameState.ext
+	if typeof(ext) != TYPE_DICTIONARY:
+		return {}
+	var trade = ext.get("trade", null)
+	if typeof(trade) != TYPE_DICTIONARY:
+		return {}
+	var row = trade.get(iso, null)
+	if typeof(row) != TYPE_DICTIONARY:
+		return {}
+	return row
+
+func _bloc_label(iso: String) -> String:
+	var row = _trade_row(iso)
+	if not row.is_empty() and row.has("bloc"):
+		return str(row.get("bloc", ""))
+	var c: Dictionary = DataLoader.countries.get(iso, {})
+	var bloc = str(c.get("trade_bloc", ""))
+	if bloc == "" and bool(c.get("eu", false)):
+		return "EU"
+	return bloc
+
+func same_trade_bloc(a: String, b: String) -> bool:
+	if a == b:
+		return false
+	var ba = _bloc_label(a)
+	var bb = _bloc_label(b)
+	return ba != "" and ba == bb
+
+func regime_phi(iso: String) -> float:
+	var row = _trade_row(iso)
+	if row.is_empty() or not bool(row.get("applied", false)):
+		return 1.0
+	match str(row.get("regime", "")):
+		"free_trade":
+			return 1.0
+		"trade_bloc":
+			return 0.92
+		"protectionism":
+			return 0.55
+		"closed_trade":
+			return 0.12
+		_:
+			return 1.0
+
+func effective_tariff(src: String, dst: String, cid: String) -> float:
+	if src == dst:
+		return 0.0
+	if not bool(DataLoader.commodity(cid).get("tradable", false)):
+		return 0.0
+	var row = _trade_row(dst)
+	var statutory = 0.0
+	if not row.is_empty() and bool(row.get("applied", false)) and not same_trade_bloc(src, dst):
+		statutory = float(row.get("tariff", 0.0))
+	var extra = 0.0
+	var ret = row.get("retaliation", {})
+	if typeof(ret) == TYPE_DICTIONARY and ret.has(src):
+		extra = float(ret[src])
+	return clampf(statutory + extra, 0.0, 1.5)
+
+func export_banned(iso: String, cid: String) -> bool:
+	var bans = _trade_row(iso).get("export_bans", {})
+	if typeof(bans) != TYPE_DICTIONARY or not bans.has(cid):
+		return false
+	return bool(bans[cid])
+
+func _hoard_frac(iso: String, cid: String) -> float:
+	var hoard = _trade_row(iso).get("hoard", {})
+	if typeof(hoard) != TYPE_DICTIONARY or not hoard.has(cid):
+		return 0.0
+	var v = hoard[cid]
+	if typeof(v) == TYPE_BOOL:
+		return 0.35 if bool(v) else 0.0
+	return clampf(float(v), 0.0, 0.85)
+
+func _add_tariff_rev(iso: String, amount: float) -> void:
+	if amount <= 0.0 or EconMath.is_bad(amount):
+		return
+	var row = _trade_row(iso)
+	if row.is_empty():
+		return
+	row["tariff_rev_m"] = float(row.get("tariff_rev_m", 0.0)) + amount
+
+func set_pending_regime(iso: String, regime: String, apply_day: int) -> void:
+	if not (regime in TRADE_REGIMES):
+		return
+	if has_node("/root/PopulationSystem"):
+		PopulationSystem.ensure()
+	var row = _trade_row(iso)
+	if row.is_empty():
+		return
+	row["pending_regime"] = regime
+	row["apply_day"] = apply_day
+
+func apply_regime_now(iso: String, regime: String) -> void:
+	set_pending_regime(iso, regime, int(GameState.day_index))
+	_apply_pending_regimes()
+
+func set_export_ban(iso: String, cid: String, on: bool) -> void:
+	if has_node("/root/PopulationSystem"):
+		PopulationSystem.ensure()
+	var row = _trade_row(iso)
+	if row.is_empty():
+		return
+	if typeof(row.get("export_bans")) != TYPE_DICTIONARY:
+		row["export_bans"] = {}
+	if on:
+		row["export_bans"][cid] = true
+	else:
+		row["export_bans"].erase(cid)
+
+func set_hoard(iso: String, cid: String, fraction: float) -> void:
+	if has_node("/root/PopulationSystem"):
+		PopulationSystem.ensure()
+	var row = _trade_row(iso)
+	if row.is_empty():
+		return
+	if typeof(row.get("hoard")) != TYPE_DICTIONARY:
+		row["hoard"] = {}
+	if fraction <= 0.0:
+		row["hoard"].erase(cid)
+	else:
+		row["hoard"][cid] = clampf(fraction, 0.0, 0.85)
+
+func _tariff_for(regime: String) -> float:
+	match regime:
+		"free_trade":
+			return 0.0
+		"trade_bloc":
+			return 0.12
+		"protectionism":
+			return 0.25
+		"closed_trade":
+			return 0.80
+		_:
+			return 0.0
+
+func _apply_pending_regimes() -> void:
+	var ext = GameState.ext
+	if typeof(ext) != TYPE_DICTIONARY:
+		return
+	var trade = ext.get("trade", null)
+	if typeof(trade) != TYPE_DICTIONARY:
+		return
+	var day = int(GameState.day_index)
+	for iso in trade.keys():
+		var row: Dictionary = trade[iso]
+		var pending = str(row.get("pending_regime", ""))
+		if not (pending in TRADE_REGIMES):
+			continue
+		var ad = int(row.get("apply_day", -1))
+		if ad < 0 or ad > day:
+			continue
+		_commit_regime(str(iso), row, pending)
+
+func _commit_regime(iso: String, row: Dictionary, regime: String) -> void:
+	var prev = str(row.get("regime", ""))
+	row["regime"] = regime
+	row["tariff"] = _tariff_for(regime)
+	row["applied"] = true
+	row["pending_regime"] = ""
+	row["apply_day"] = -1
+	row["weekly_note"] = "Režim platí od tohto dňa."
+	if (regime == "protectionism" or regime == "closed_trade") and prev != regime:
+		_retaliate(iso)
+
+func _pick_partner(iso: String) -> String:
+	var mine = _bloc_label(iso)
+	var best = ""
+	var best_g = -1.0
+	for other in DataLoader.country_ids:
+		if str(other) == iso:
+			continue
+		if mine != "" and _bloc_label(str(other)) == mine:
+			continue
+		var g = float(GameState.world.get(other, {}).get("gdp_usd", 0.0))
+		if g > best_g:
+			best_g = g
+			best = str(other)
+	return best
+
+func _retaliate(iso: String) -> void:
+	var partner = _pick_partner(iso)
+	if partner == "":
+		return
+	var prow = _trade_row(partner)
+	if prow.is_empty():
+		return
+	if typeof(prow.get("retaliation")) != TYPE_DICTIONARY:
+		prow["retaliation"] = {}
+	if prow["retaliation"].has(iso):
+		return
+	prow["retaliation"][iso] = 0.10
+	var pn = str(GameState.world.get(partner, {}).get("name_sk", partner))
+	var sn = str(GameState.world.get(iso, {}).get("name_sk", iso))
+	GameState.post_news("Odvetné clo: %s zdvíha clo na tovar z %s." % [pn, sn], "politika")

@@ -420,7 +420,10 @@ func monthly() -> void:
 		if int(c.get("favor", 0)) > 0:
 			c.favor = int(c.favor) - 1
 		var w: Dictionary = GameState.world.get(iso, {})
-		var appr = float(c.get("approval", 0.5)) + float(w.get("gdp_growth", 0.0)) * 0.5 - (float(w.get("unemployment", 0.05)) - 0.06) * 0.2 - (0.02 if GeopoliticsSystem.at_war(str(iso)) else 0.0)
+		var hunger = 0.0
+		if has_node("/root/PopulationSystem"):
+			hunger = PopulationSystem.survival_deficit(str(iso))
+		var appr = float(c.get("approval", 0.5)) + float(w.get("gdp_growth", 0.0)) * 0.5 - (float(w.get("unemployment", 0.05)) - 0.06) * 0.2 - (0.02 if GeopoliticsSystem.at_war(str(iso)) else 0.0) - hunger * 0.04
 		c.approval = clamp(appr * 0.97 + 0.5 * 0.03, 0.05, 0.95)
 		if int(c.get("next_election", -1)) > 0:
 			c.next_election = max(0, int(c.next_election) - step)
