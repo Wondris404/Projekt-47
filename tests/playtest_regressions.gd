@@ -459,6 +459,9 @@ func run_host(game: Node) -> void:
 	var settings_b: Button = game.pause_popup.find_child("PauseSettings", true, false)
 	if settings_b:
 		await _press(game, settings_b)
+	var gq = game.pause_popup.find_child("GfxQuality", true, false)
+	var gq_ok := gq is OptionButton and (gq as OptionButton).item_count == 3 and str((gq as OptionButton).get_item_text(0)) == "Grafika: automaticky"
+	_check(gq_ok, "m0_pause_grafika", str(gq))
 	var back_b: Button = null
 	for b2 in game.pause_popup.find_children("*", "Button", true, false):
 		if str((b2 as Button).text) == "Späť":

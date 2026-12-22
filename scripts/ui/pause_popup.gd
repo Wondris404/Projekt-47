@@ -128,6 +128,15 @@ func _settings() -> void:
 	sc.select(0 if f < 1.1 else (1 if f < 1.4 else 2))
 	sc.item_selected.connect(func(i): host._on_ui_scale(i))
 	box.add_child(sc)
+	var gq = OptionButton.new()
+	gq.name = "GfxQuality"
+	gq.add_item("Grafika: automaticky")
+	gq.add_item("Grafika: vysoká")
+	gq.add_item("Grafika: nízka (slabší notebook)")
+	gq.select(["auto", "high", "low"].find(preload("res://scripts/gfx.gd").setting()))
+	gq.tooltip_text = "Nízka: bez animácií mapy, pobrežných plytčín a stožiarov vedení. Automaticky = nízka na integrovanej grafike."
+	gq.item_selected.connect(func(i): preload("res://scripts/gfx.gd").set_setting(["auto", "high", "low"][i]))
+	box.add_child(gq)
 	var fs = CheckBox.new()
 	fs.text = "Celá obrazovka"
 	fs.button_pressed = DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
