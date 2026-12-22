@@ -1,4 +1,6 @@
 extends Control
+
+signal tray_opened(rect: Rect2)
 # All entries are the original game buttons, including their signals and toggle states.
 const Metal = preload("res://scripts/ui/instrument.gd")
 const DeckSkin = preload("res://scripts/ui/strategic_skin.gd")
@@ -100,6 +102,7 @@ func _toggle(index: int) -> void:
 		tabs[index].set_pressed_no_signal(true)
 		groups[index].show()
 		_fit()
+		tray_opened.emit(groups[index].get_global_rect())
 		groups[index].get_child(0).get_child(0).grab_focus()
 
 func _dismiss() -> void:

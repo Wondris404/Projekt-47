@@ -84,9 +84,25 @@ func _clamp_one(key: String) -> void:
 	if is_instance_valid(panel) and panel.visible:
 		_apply(key, Rect2(panel.position, panel.size))
 
+func clear_tray_area(rect: Rect2) -> void:
+	for key in wins:
+		var panel: Control = wins[key].panel
+		if is_instance_valid(panel) and panel.visible and panel.get_global_rect().intersects(rect):
+			_hide_window(key)
+
+func _hide_window(key: String) -> void:
+	var panel: Control = wins[key].panel
+	if key == "resources":
+		panel.select_resource("")
+	panel.hide()
+
 func _on_vis(key: String) -> void:
 	var p: Control = wins[key].panel
 	if p.visible:
+		# The instrument and detail windows share one work area.
+		for other in wins:
+			if other != key and is_instance_valid(wins[other].panel) and wins[other].panel.visible:
+				_hide_window(other)
 		raise(key)
 	else:
 		if _key == key:
@@ -108,8 +124,9 @@ func _apply(key: String, r: Rect2) -> void:
 	var vp = p.get_viewport_rect().size if p.is_inside_tree() else Vector2(1280, 720)
 	p.custom_minimum_size = Vector2.ZERO
 	var mn: Vector2 = w.min.max(p.get_combined_minimum_size())
-	var sz = Vector2(clampf(r.size.x, mn.x, maxf(mn.x, vp.x)), clampf(r.size.y, mn.y, maxf(mn.y, vp.y - 8.0)))
-	var pos = Vector2(clampf(r.position.x, 0.0, maxf(0.0, vp.x - sz.x)), clampf(r.position.y, 0.0, maxf(0.0, vp.y - sz.y)))
+	var top := minf(114.0, maxf(0.0, vp.y - mn.y))
+	var sz = Vector2(clampf(r.size.x, mn.x, maxf(mn.x, vp.x)), clampf(r.size.y, mn.y, maxf(mn.y, vp.y - top)))
+	var pos = Vector2(clampf(r.position.x, 0.0, maxf(0.0, vp.x - sz.x)), clampf(r.position.y, top, maxf(top, vp.y - sz.y)))
 	p.custom_minimum_size = Vector2.ZERO
 	p.position = pos
 	p.size = sz

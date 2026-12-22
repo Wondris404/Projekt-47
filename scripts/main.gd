@@ -5,6 +5,8 @@ const BusinessDescriptions = preload("res://scripts/business_descriptions.gd")
 const GoodsIcons = preload("res://scripts/ui/goods_icons.gd")
 var map
 var _prototype_3d: Control
+var _commands: Control
+var _view_button: Button
 var info: Label
 var play = false
 var acc = 0.0
@@ -427,6 +429,7 @@ func _build_play() -> void:
 	zoom_row.hide()
 	map_col.add_child(zoom_row)
 	var zoom = Button.new()
+	zoom.name = "MapZoomButton"
 	zoom.text = ""
 	zoom.tooltip_text = "Ďaleko vidíš krajiny (jedna ikonka = tvoje firmy v krajine). Priblíž (koliesko) a uvidíš mestá a jednotlivé budovy."
 	zoom.pressed.connect(_on_zoom)
@@ -486,7 +489,8 @@ func _build_play() -> void:
 	zoom_row.add_child(arms_b)
 	var preview_3d_button = Button.new()
 	preview_3d_button.name = "Prototype3DButton"
-	preview_3d_button.text = "3D skúška"
+	_view_button = preview_3d_button
+	preview_3d_button.text = "3D reliéf"
 	preview_3d_button.tooltip_text = "Rozpracovaný 3D pohľad: výber krajiny, posun a priblíženie."
 	preview_3d_button.pressed.connect(_toggle_3d_prototype)
 	zoom_row.add_child(preview_3d_button)
@@ -497,6 +501,7 @@ func _build_play() -> void:
 		lb.tooltip_text = str(spec[2])
 		var kind = str(spec[0])
 		lb.pressed.connect(func():
+			if _prototype_3d: _toggle_3d_prototype()
 			map.start_line(kind)
 			_feedback("%s: klikni na mape na začiatok a potom na koniec trasy." % str(spec[1]), true))
 		zoom_row.add_child(lb)
@@ -536,6 +541,7 @@ func _build_play() -> void:
 	zoom_row.add_child(zoom_lbl)
 	zoom_lbl.hide()
 	var commands := preload("res://scripts/ui/dunaj_dock.gd").new()
+	_commands = commands
 	commands.name = "Dunaj"
 	map.add_child(commands)
 	commands.install(pb,burza_b,emp_b,news_b,ship_b,[zoom_row.get_node("Build_rail"),zoom_row.get_node("Build_pipe"),arms_b],[map_style_b,inf_b,terr_b,cust_b,zoom,preview_3d_button])
@@ -570,6 +576,7 @@ func _build_play() -> void:
 	win_mgr = preload("res://scripts/ui/window_drag.gd").new()  # JUAN-P47: presuvatelne a zvacsitelne okna
 	win_mgr.name = "WindowDrag"
 	add_child(win_mgr)
+	commands.tray_opened.connect(win_mgr.clear_tray_area)
 	resource_drawer = preload("res://scripts/ui/resource_drawer.gd").new()
 	resource_drawer.host = self
 	add_child(resource_drawer)
@@ -1808,6 +1815,9 @@ func _on_bank() -> void:
 	_refresh_label()
 
 func _on_zoom() -> void:
+	if _prototype_3d:
+		_prototype_3d.toggle_detail()
+		return
 	# JUAN9: regiony nahradil zoom mapy (daleko krajiny, blizko mesta a budovy)
 	GameState.set_view("world")
 	if map:
@@ -2096,8 +2106,12 @@ func _toggle_3d_prototype() -> void:
 			_on_country_picked(iso)
 			open_city_panel(iso, city))
 		_prototype_3d.firm_selected.connect(open_firm_detail)
+		_commands.reparent(_prototype_3d, false)
+		_view_button.text = "Späť na Atlas"
 		map.visible = false
 	else:
+		_commands.reparent(map, false)
+		_view_button.text = "3D reliéf"
 		_prototype_3d.restore_map_camera()
 		_prototype_3d.queue_free()
 		_prototype_3d = null
@@ -3550,7 +3564,7 @@ func open_city_panel(iso: String, city_name: String) -> void:
 
 func _on_zoom_sync() -> void:
 	if map:
-		map.visible = true
+		map.visible = _prototype_3d == null
 	if region_view:
 		region_view.visible = false
 

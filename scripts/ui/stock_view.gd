@@ -195,7 +195,9 @@ func refresh() -> void:
 		StockMarket.setup()
 	lock.text = "" if StockMarket.unlocked() else "Zamknuté: výskum Úverový scoring alebo cieľ Financie. Kurzy môžeš sledovať."
 	var idx: Array = x.index
-	head.text = "INDEX P47: %.1f | nálada trhu %+.0f %% | tvoje portfólio %s" % [StockMarket.index_value(), float(x.mood) * 100.0, EconMath.eur(StockMarket.portfolio_value())]
+	var value := ("%.1f" % StockMarket.index_value()).replace(".", ",")
+	var mood := roundi(float(x.mood) * 100.0)
+	head.text = "Index P47: %s bodu  ·  Nálada trhu %s%d %%  ·  Portfólio %s" % [value, "+" if mood > 0 else "", mood, EconMath.eur(StockMarket.portfolio_value())]
 	list.clear()
 	var fsec = "" if sector_pick == null or sector_pick.selected < 0 else str(sector_pick.get_item_metadata(sector_pick.selected))
 	var parts: Array = []

@@ -266,6 +266,12 @@ func sync_from_map() -> void:
 	_camera.position = Vector3(center.x, 1200, center.y + 600)
 	_camera.look_at(Vector3(center.x, 0, center.y), Vector3.FORWARD)
 
+func toggle_detail() -> void:
+	var overview := size.y / maxf(_map._fit(), 0.0001)
+	var detail := maxf(_map.DETAIL_ZOOM, 3.5)
+	_camera.size = overview if _camera.size <= overview / _map.DETAIL_ZOOM else overview / detail
+	_labels.queue_redraw()
+
 func restore_map_camera() -> void:
 	if _map.size.y <= 0.0 or size.x <= 0.0 or size.y <= 0.0: return
 	var center = _ground(size * 0.5)

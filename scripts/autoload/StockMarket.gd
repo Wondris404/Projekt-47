@@ -71,7 +71,7 @@ func setup() -> void:
 			"eps": float(rv.get("cash", 3e6)) * 0.08 / SHARES, "growth": 0.03})
 	x.parody_v = 0
 	Brand.apply_parody()  # JUAN21
-	x.base = index_value()
+	x.base = _index_capitalization(true)
 
 func _ticker(nm: String) -> String:
 	var t = ""
@@ -235,13 +235,27 @@ func absorb_into_corp(cid: String, t: String) -> String:
 	GameState.post_news("%s je teraz súčasťou korporácie %s." % [str(row.name), str(c.name)])
 	return ""
 
+func _index_capitalization(initial: bool) -> float:
+	var cap = 0.0
+	for row in ex().list.values():
+		if str(row.kind) == "nat" or str(row.kind) == "rival":
+			var price = row.get("p0", row.price) if initial else row.price
+			cap += float(price) * float(row.shares)
+	return cap
+
 func index_value() -> float:
 	var x = ex()
-	var cap = 0.0
-	for row in x.list.values():
-		if str(row.kind) == "nat" or str(row.kind) == "rival":
-			cap += float(row.price) * float(row.shares)
+	var cap := _index_capitalization(false)
 	var b = float(x.get("base", 0.0))
+	# Earlier games stored the starting score as the divisor. Rebase the
+	# in-memory history once, without touching any save file on disk.
+	if b == 1000.0 and cap > 0.0:
+		var initial := _index_capitalization(true)
+		if initial > 0.0:
+			for i in x.index.size():
+				x.index[i] = float(x.index[i]) * b / initial
+			x.base = initial
+			b = initial
 	return 1000.0 if b <= 0.0 else 1000.0 * cap / b
 
 func monthly() -> float:
