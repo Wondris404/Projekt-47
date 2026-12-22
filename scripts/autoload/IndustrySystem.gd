@@ -296,7 +296,8 @@ func firm_ledger(firm_id: String) -> Dictionary:
 	for fac in firm.get("facilities", []):
 		var inv: Dictionary = fac.get("inventory", {})
 		for key in inv.keys():
-			stock += "%s %.1f " % [str(key), float(inv[key])]
+			var cname = str(DataLoader.commodity(str(key)).get("name", key))
+			stock += "%s %.1f " % [cname, float(inv[key])]
 	return {
 		"tax": tax,
 		"wages": wages,

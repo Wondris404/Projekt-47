@@ -7,6 +7,7 @@ var _countries: Array = []
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	clip_contents = true
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for shape in map_view._map.shapes:
 		var country: Dictionary = DataLoader.countries.get(str(shape.iso), {})
@@ -42,6 +43,7 @@ func _draw() -> void:
 	if map_view == null or map_view._camera == null: return
 	var camera: Camera3D = map_view._camera
 	_outline(camera)
+	_draw_transport(camera)
 	var occupied: Array[Rect2] = []
 	for panel in map_view._map.map_overlay_controls:
 		if panel.is_visible_in_tree():
@@ -114,11 +116,58 @@ func _draw_label(font: Font, label: String, point: Vector2, occupied: Array[Rect
 	draw_string(font, point - Vector2(text_size.x * 0.5, 0), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("f2ead6"))
 
 var _selection := ""
+var _transport_count := -1
 
 func _process(_delta: float) -> void:
-	if _selection != GameState.selected_iso:
+	var tcount := Transport.lines().size() if has_node("/root/Transport") else 0
+	if _selection != GameState.selected_iso or _transport_count != tcount:
 		_selection = GameState.selected_iso
+		_transport_count = tcount
 		queue_redraw()
+
+func _draw_transport(camera: Camera3D) -> void:
+	if size.x <= 0.0 or size.y <= 0.0 or not has_node("/root/Transport"):
+		return
+	var lines: Array = Transport.lines()
+	if lines.is_empty():
+		return
+	var ratio := size / Vector2(map_view._viewport.size)
+	var bounds := Rect2(Vector2.ZERO, size).grow(32.0)
+	var k := smoothstep(0.0, 1.0, clampf(52.0 / maxf(camera.size, 1.0), 0.0, 1.0))
+	var w := 2.4 + 2.2 * k
+	for l in lines:
+		var wa: Vector2 = map_view._mesh_point(Transport._pt(l.a))
+		var wb: Vector2 = map_view._mesh_point(Transport._pt(l.b))
+		var steps := clampi(ceili(wa.distance_to(wb) / 1.5), 2, 64)
+		var pts := PackedVector2Array()
+		var any_vis := false
+		for i in range(steps + 1):
+			var p := wa.lerp(wb, float(i) / float(steps))
+			var sp: Vector2 = camera.unproject_position(Vector3(p.x, map_view._height(p) + 0.04, p.y)) * ratio
+			if bounds.has_point(sp):
+				any_vis = true
+			if pts.is_empty() or pts[-1].distance_squared_to(sp) > 0.25:
+				pts.append(sp)
+		if pts.size() < 2 or not any_vis:
+			continue
+		if str(l.get("kind", "rail")) == "rail":
+			draw_polyline(pts, Color(0.08, 0.08, 0.09, 0.92), w + 2.2, true)
+			draw_polyline(pts, Color(0.76, 0.78, 0.82, 0.95), maxf(1.2, w * 0.55), true)
+			for i in range(pts.size() - 1):
+				var seg := pts[i + 1] - pts[i]
+				var slen := seg.length()
+				if slen < 6.0:
+					continue
+				var nrm := Vector2(-seg.y, seg.x) / slen * (w * 0.9)
+				var mid := (pts[i] + pts[i + 1]) * 0.5
+				draw_line(mid - nrm, mid + nrm, Color(0.38, 0.28, 0.18, 0.9), 1.5, true)
+		else:
+			draw_polyline(pts, Color(0.12, 0.08, 0.04, 0.92), w + 2.6, true)
+			draw_polyline(pts, Color(0.84, 0.56, 0.20, 0.95), w, true)
+		for ep in [pts[0], pts[pts.size() - 1]]:
+			if bounds.has_point(ep):
+				draw_circle(ep, maxf(2.6, w * 0.85), Color(0.1, 0.1, 0.1))
+				draw_circle(ep, maxf(1.6, w * 0.52), UiPalette.ACCENT)
 
 func _outline(camera: Camera3D) -> void:
 	if size.x<=0 or size.y<=0 or map_view.boundaries.is_empty(): return

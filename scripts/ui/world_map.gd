@@ -1272,7 +1272,7 @@ func _gui_input(event: InputEvent) -> void:
 			pan += rel
 			_drag_moved += rel.length()
 		var hv = _pick((event as InputEventMouseMotion).position)
-		if hv != hover or dragging or place_mode:
+		if hv != hover or dragging or place_mode or line_mode != "":
 			hover = hv
 			_hover_tip(hover)
 			queue_redraw()
@@ -1325,14 +1325,21 @@ func _draw_juan4_overlay() -> void:
 					draw_rect(Rect2(_to_screen(wp), Vector2(step * sc, step * sc)), col)
 				x += step
 			y += step
+		var view_box := Rect2(Vector2.ZERO, size).grow(24.0)
 		for iso2 in DataLoader.country_ids:
 			for d in TerrainSystem.deposits(str(iso2)):
 				var spd = _to_screen(d.pos)
-				var r = max(3.0, float(d.r) * sc)
-				draw_circle(spd, r, TerrainSystem.RES_COLORS[d.res])
-				draw_arc(spd, r, 0.0, TAU, 12, UiPalette.TEXT, 1.0)
+				if not view_box.has_point(spd):
+					continue
+				var r = clampf(float(d.r) * sc * 0.42, 3.0, 14.0)
+				var dcol: Color = TerrainSystem.RES_COLORS[d.res]
+				draw_circle(spd, r, Color(dcol, 0.45))
+				draw_arc(spd, r, 0.0, TAU, 14, Color(dcol.lightened(0.25), 0.92), 1.2)
 			for c in TerrainSystem.cities(str(iso2)):
-				draw_arc(_to_screen(c.pos), max(3.0, float(c.r) * sc), 0.0, TAU, 16, UiPalette.ACCENT, 1.5)
+				var spc = _to_screen(c.pos)
+				if not view_box.has_point(spc):
+					continue
+				draw_arc(spc, clampf(float(c.r) * sc * 0.65, 3.0, 22.0), 0.0, TAU, 16, Color(UiPalette.ACCENT, 0.72), 1.4)
 		if label_font and zoom >= 2.0:
 			for d2 in TerrainSystem.deposits(iso):
 				draw_string(label_font, _to_screen(d2.pos) + Vector2(6, 4), str(TerrainSystem.RES_NAMES[d2.res]), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, UiPalette.TEXT)
@@ -1673,6 +1680,11 @@ func start_line(kind: String) -> void:
 	place_mode = false
 	queue_redraw()
 
+func cancel_line() -> void:
+	line_mode = ""
+	_line_has_a = false
+	queue_redraw()
+
 func _draw_lines() -> void:
 	var w = clampf(1.5 + zoom * 0.25, 2.0, 7.0)
 	for l in Transport.lines():
@@ -1720,7 +1732,6 @@ func _draw_lines() -> void:
 		elif label_font:
 			draw_string_outline(label_font, mp + Vector2(12, -10), "Klikni na začiatok trate", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 3, UiPalette.OUTLINE)
 			draw_string(label_font, mp + Vector2(12, -10), "Klikni na začiatok trate", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UiPalette.ACCENT)
-		queue_redraw()
 
 
 # ===================== JUAN20: Atlas – blizky pohlad =====================

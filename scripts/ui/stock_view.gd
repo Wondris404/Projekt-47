@@ -51,6 +51,8 @@ func _update_quote(from_text: bool = false) -> void:
 	if sell_b: sell_b.disabled = not bool(s.get("ok", false))
 var _sel = ""
 var _wk = -1
+var _checked_firms: Dictionary = {}
+var _state_rev := -1
 
 class Chart extends Control:
 	var data: Array = []
@@ -172,7 +174,10 @@ func _on_corp() -> void:
 	for c in corp_firms.get_children():
 		if c is CheckBox and c.button_pressed:
 			ids.append(str(c.get_meta("fid")))
-	_act(StockMarket.create_corp(corp_name.text, ids))
+	var err = StockMarket.create_corp(corp_name.text, ids)
+	if err == "":
+		_checked_firms.clear()
+	_act(err)
 
 func _act(err: String) -> void:
 	if host:
@@ -224,13 +229,39 @@ func refresh() -> void:
 			list.set_item_icon(i, Brand.logo_texture(str(row.corp)))
 	chart.data = idx if _sel == "" else StockMarket.listing(_sel).get("hist", [])
 	chart.queue_redraw()
+	if _state_rev != GameState.state_revision:
+		_checked_firms.clear()
+		_state_rev = GameState.state_revision
 	for c in corp_firms.get_children():
+		if c is CheckBox:
+			var prev_fid = str(c.get_meta("fid"))
+			if c.button_pressed:
+				_checked_firms[prev_fid] = true
+			else:
+				_checked_firms.erase(prev_fid)
+		corp_firms.remove_child(c)
 		c.queue_free()
+	var alive_fids: Dictionary = {}
 	for f in GameState.player_firms():
+		var fid = str(f.id)
+		alive_fids[fid] = true
 		var cb = CheckBox.new()
-		cb.set_meta("fid", str(f.id))
+		cb.set_meta("fid", fid)
 		cb.text = "%s%s" % [str(f.name), " [%s]" % str(f.corp) if str(f.get("corp", "")) != "" else ""]
+		cb.add_theme_color_override("font_color", UiPalette.TEXT)
+		cb.add_theme_color_override("font_pressed_color", UiPalette.TEXT)
+		cb.add_theme_color_override("font_hover_color", Color(1.0, 0.96, 0.85))
+		cb.add_theme_color_override("font_hover_pressed_color", Color(1.0, 0.96, 0.85))
+		cb.set_pressed_no_signal(_checked_firms.has(fid))
+		cb.toggled.connect(func(on):
+			if on:
+				_checked_firms[fid] = true
+			else:
+				_checked_firms.erase(fid))
 		corp_firms.add_child(cb)
+	for k in _checked_firms.keys().duplicate():
+		if not alive_fids.has(k):
+			_checked_firms.erase(k)
 	corp_pick.clear()
 	for c in x.corps.values():
 		corp_pick.add_item("%s (%s, %d firiem, hodnota %s)" % [str(c.name), str(c.get("ticker", "")), c.firms.size(), EconMath.eur(StockMarket.corp_value(c))])

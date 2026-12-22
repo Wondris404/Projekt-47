@@ -14,6 +14,7 @@ func _node_pos(f: Dictionary) -> Vector2:
 
 func rebuild() -> void:
 	for c in get_children():
+		remove_child(c)
 		c.queue_free()
 	nodes.clear()
 	var g = str(GameState.player.get("gender", ""))
@@ -33,7 +34,8 @@ func rebuild() -> void:
 		var b = Button.new()
 		b.name = "Focus_" + fid
 		var done = PoliticsSystem.focus_done(fid)
-		var mark = "✔ " if done else ("▶ " if cur == fid else "")
+		var avail = PoliticsSystem.focus_available(fid)
+		var mark = "✔ " if done else ("▶ " if cur == fid else ("○ " if avail else "🔒 "))
 		b.text = "%s%s %s\n%d dní" % [mark, ICONS.get(str(f.branch), ""), str(f.name), int(f.days)]
 		b.add_theme_font_size_override("font_size", 11)
 		b.position = _node_pos(f)

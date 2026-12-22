@@ -18,6 +18,7 @@ var _fund_test_runner
 var _bank_controls_test_runner
 var _save_recovery_test_runner
 var _atlas_visual_runner
+var _playtest_runner
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -156,6 +157,15 @@ func _ready() -> void:
 			return
 		elif args.size() > 0 and str(args[0]) == "society_ui":  # JUAN-P47: GUI skuska novych panelov
 			_society_ui()
+			return
+		elif args.size() > 0 and str(args[0]) == "playtest_regressions":
+			if map and is_instance_valid(map):
+				remove_child(map)
+				map.free()
+				map = null
+			_build_play()
+			_playtest_runner = load("res://tests/playtest_regressions.gd").new()
+			_playtest_runner.run_host(self)
 			return
 		else:
 			exit_code = _probe()
@@ -559,6 +569,9 @@ func _build_play() -> void:
 	tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	side_inset.add_child(tabs)
 	tabs.tab_changed.connect(_reset_tab_scroll)
+	var side_tb: TabBar = tabs.get_tab_bar()
+	if side_tb:
+		side_tb.gui_input.connect(_on_side_tab_bar_input.bind(side_tb))
 	var firm_tab = _tab(tabs, "Firma")
 	var found_tab = _tab(tabs, "Založiť")
 	var loans_tab = _tab(tabs, "Pôžičky")  # JUAN13: uvery + dlhopisy (namiesto starej zalozky Financie)
@@ -853,6 +866,9 @@ func _build_play() -> void:
 	elif "save_recovery_ui_test" in OS.get_cmdline_user_args():
 		_save_recovery_test_runner = load("res://tests/save_recovery_ui.gd").new()
 		_save_recovery_test_runner.run(self)
+	elif "playtest_regressions" in OS.get_cmdline_user_args():
+		_playtest_runner = load("res://tests/playtest_regressions.gd").new()
+		_playtest_runner.run_host(self)
 	elif "window_ui" in OS.get_cmdline_user_args():  # JUAN-P47: presuvatelne okna (GUI + screenshot)
 		_window_ui()
 	elif "atlas_visual_audit" in OS.get_cmdline_user_args():
@@ -972,6 +988,30 @@ func _reset_tab_scroll(tab_index: int) -> void:
 	var control = side_tabs.get_child(tab_index)
 	if control is ScrollContainer:
 		(control as ScrollContainer).scroll_vertical = 0
+
+func _on_side_tab_bar_input(ev: InputEvent, tb: TabBar) -> void:
+	if not (ev is InputEventMouseButton) or side_tabs == null:
+		return
+	var mb := ev as InputEventMouseButton
+	if mb.button_index != MOUSE_BUTTON_LEFT or not mb.pressed:
+		return
+	if not tb.get_offset_buttons_visible() or tb.get_tab_idx_at_point(mb.position) != -1:
+		return
+	var dec_ic: Texture2D = tb.get_theme_icon("decrement")
+	var inc_ic: Texture2D = tb.get_theme_icon("increment")
+	var dec_w := float(dec_ic.get_width()) if dec_ic else 20.0
+	var inc_w := float(inc_ic.get_width()) if inc_ic else 20.0
+	var btn_area := maxf(dec_w + inc_w, tb.size.y * 1.4)
+	if mb.position.x < tb.size.x - btn_area - 4.0:
+		return
+	var split_x := tb.size.x - inc_w - 2.0
+	var step := -1 if mb.position.x < split_x else 1
+	var next := clampi(side_tabs.current_tab + step, 0, side_tabs.get_tab_count() - 1)
+	if next != side_tabs.current_tab:
+		side_tabs.current_tab = next
+		if tb.has_method("ensure_tab_visible"):
+			tb.ensure_tab_visible(next)
+	tb.accept_event()
 
 func _uitest() -> void:
 	if map and is_instance_valid(map):
@@ -1274,7 +1314,6 @@ func _cheat_console_toggle() -> void:
 	if cheat_console.visible:
 		cheat_console.close()
 	else:
-		move_child(cheat_console, get_child_count() - 1)
 		cheat_console.open()
 
 func _cheat_console_input(event: InputEvent) -> bool:
@@ -1351,6 +1390,9 @@ func _on_menu_load(slot: int) -> void:
 	_menu_paused_game = false
 	if main_menu:
 		main_menu.visible = false
+	_research_sig = ""
+	_focus_sig = ""
+	_clear_place_city()
 	_refresh_label()
 	_ensure_zombie_ui()
 	var loaded_message = "Hra načítaná zo záložnej kópie" if SaveSystem.last_load_from_backup else "Hra načítaná"
@@ -1452,6 +1494,9 @@ func _on_start(cfg: Dictionary = {}) -> void:
 		GameState.paused = false
 		_soak = true
 		print("P47_RUN start day %d" % GameState.day_index)
+	_research_sig = ""
+	_focus_sig = ""
+	_clear_place_city()
 	_refresh_label()
 	_ensure_zombie_ui()
 	if GameState.paused and not _soak:
@@ -1633,26 +1678,53 @@ func _feedback(text: String, ok: bool) -> void:
 	GameState.post_news(text)
 	if feedback_label == null:
 		feedback_label = Label.new()
+		feedback_label.name = "FeedbackToast"
 		feedback_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		feedback_label.z_index = 40
-		feedback_label.add_theme_constant_override("outline_size",5)
-		feedback_label.add_theme_color_override("font_outline_color", Color("101d24"))
+		feedback_label.z_index = 95
+		feedback_label.add_theme_constant_override("outline_size", 3)
+		feedback_label.add_theme_color_override("font_outline_color", Color("0b141a"))
+		feedback_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		feedback_label.position = Vector2(24, 64)
 		add_child(feedback_label)
-	if speed_bar:
-		feedback_label.position = Vector2(24,speed_bar.get_global_rect().end.y+22)
-		feedback_label.size.x = maxf(100,get_viewport_rect().size.x-48)
-		feedback_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var toast_sb := StyleBoxFlat.new()
+	toast_sb.bg_color = Color(0.06, 0.10, 0.13, 0.94)
+	toast_sb.border_color = Color(UiPalette.OK if ok else UiPalette.BAD, 0.78)
+	toast_sb.set_border_width_all(1)
+	toast_sb.border_width_left = 3
+	toast_sb.set_corner_radius_all(3)
+	toast_sb.content_margin_left = 12
+	toast_sb.content_margin_right = 12
+	toast_sb.content_margin_top = 6
+	toast_sb.content_margin_bottom = 6
+	feedback_label.add_theme_stylebox_override("normal", toast_sb)
+	feedback_label.z_index = 95
 	feedback_label.text = text
 	feedback_label.add_theme_color_override("font_color", UiPalette.OK if ok else UiPalette.BAD)
 	feedback_label.visible = true
-	feedback_left = 3.0
+	feedback_left = 4.0
+	_position_feedback()
 	call_deferred("_position_feedback")
 
 func _position_feedback() -> void:
-	if feedback_label and speed_bar:
-		feedback_label.position = Vector2(24,speed_bar.get_global_rect().end.y+22)
-		feedback_label.size.x = maxf(100,get_viewport_rect().size.x-48)
+	if feedback_label == null:
+		return
+	var vp := get_viewport_rect().size
+	var left_x := 24.0
+	if side_panel != null and side_panel.visible:
+		left_x = maxf(left_x, side_panel.get_global_rect().end.x + 16.0)
+	var top_y := 64.0
+	if speed_bar != null:
+		top_y = maxf(top_y, speed_bar.get_global_rect().end.y + 8.0)
+	if _commands != null and _commands.is_visible_in_tree():
+		var deck := _commands.get_node_or_null("CommandDeck") as Control
+		if deck != null and deck.is_visible_in_tree():
+			var dr := deck.get_global_rect()
+			if left_x < dr.end.x + 8.0:
+				top_y = maxf(top_y, dr.end.y + 8.0)
+	left_x = minf(left_x, maxf(16.0, vp.x - 180.0))
+	var max_w := clampf(vp.x - left_x - 24.0, 160.0, 620.0)
+	feedback_label.position = Vector2(left_x, top_y)
+	feedback_label.size = Vector2(max_w, 0.0)
 
 func _on_loan() -> void:
 	if not GameState.running:
@@ -1843,8 +1915,31 @@ func _on_research() -> void:
 func _on_research_id(rid: String) -> void:
 	if not GameState.running:
 		_on_start()
+	var def: Dictionary = GameState.research_def(rid)
+	var rname := str(def.get("name", rid))
 	var err = GameState.start_research(rid)
-	_feedback("Výskum %s: %s" % [rid, "beží." if err == "" else err], err == "")
+	if err == "":
+		if GameState.research_is_running(rid):
+			var days := int(def.get("days", 0))
+			for r in GameState.research_running():
+				if str(r.get("id", "")) == rid:
+					days = int(r.get("left", days))
+					break
+			_feedback("Výskum „%s“ spustený (%s, %d dní)." % [rname, EconMath.eur(float(def.get("cost", 0.0))), days], true)
+		else:
+			_feedback("Výskum „%s“ zaradený do fronty." % rname, true)
+	else:
+		var msg: String = str(err)
+		if msg == "Chýba predpoklad.":
+			var missing: Array = []
+			var done: Array = GameState.player.get("done", [])
+			for req in def.get("requires", []):
+				if str(req) not in done:
+					missing.append(str(GameState.research_def(str(req)).get("name", req)))
+			if not missing.is_empty():
+				msg = "Najprv dokonči: %s." % ", ".join(missing)
+		_feedback("Výskum „%s“: %s" % [rname, msg], false)
+	_refresh_research(true)
 	_refresh_label()
 
 func _on_production_slider(value: float) -> void:
@@ -1882,8 +1977,10 @@ func _on_production() -> void:
 	_feedback("Výroba firiem je nastavená na 50 %.", true)
 	_refresh_label()
 
-func _on_country_picked(_iso: String) -> void:
+func _on_country_picked(iso: String) -> void:
 	tutorial_saw_country = true
+	if _place_city_iso != "" and _place_city_iso != iso:
+		_clear_place_city()
 	_refresh_label()
 	if region_view:
 		region_view.queue_redraw()
@@ -2029,6 +2126,20 @@ func _input(event: InputEvent) -> void:
 			sc.scroll_vertical -= 300 if k == KEY_PAGEUP else 60
 			get_viewport().set_input_as_handled()
 
+func handle_escape() -> bool:
+	if map and map.line_mode != "":
+		map.cancel_line()
+		_feedback("Stavba trate zrušená.", false)
+		return true
+	if map and map.place_mode:  # JUAN3
+		map.cancel_place()
+		_feedback("Stavba zrušená.", false)
+		return true
+	if firm_detail_panel and firm_detail_panel.visible:
+		close_firm_detail()
+		return true
+	return false
+
 func _unhandled_input(event: InputEvent) -> void:
 	if _headless() or not (event is InputEventKey) or not event.pressed or _typing_focus():
 		return
@@ -2041,12 +2152,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _splash != null:
 		_end_splash()
 		return
-	if key.keycode == KEY_ESCAPE and map and map.place_mode:  # JUAN3
-		map.cancel_place()
-		_feedback("Stavba zrušená.", false)
-		return
-	if key.keycode == KEY_ESCAPE and firm_detail_panel and firm_detail_panel.visible:
-		close_firm_detail()
+	if key.keycode == KEY_ESCAPE and handle_escape():
+		get_viewport().set_input_as_handled()
 		return
 	if key.keycode == KEY_ESCAPE:
 		if main_menu and main_menu.visible and GameState.running and play:
@@ -2089,6 +2196,8 @@ var map_style_b: Button
 var _map_style: String = "hoi"
 
 func _toggle_3d_prototype() -> void:
+	if map and map.line_mode != "":
+		map.cancel_line()
 	if _prototype_3d == null:
 		_prototype_3d = load("res://scripts/ui/prototype_world_3d.gd").new()
 		_prototype_3d.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -2194,7 +2303,8 @@ func _refresh_label(force_firm_list: bool = true) -> void:
 	var prices = ""
 	for cid in ["wheat", "arms", "chemicals", "pmc_services", "crude_oil"]:
 		if DataLoader.commodities.has(cid):
-			prices += "%s %s\n" % [cid, EconMath.eur(MarketSystem.price(iso, cid))]
+			var cname = str(DataLoader.commodity(cid).get("name", cid))
+			prices += "%s %s\n" % [cname, EconMath.eur(MarketSystem.price(iso, cid))]
 	if market_label:
 		market_label.text = prices
 	var bank_txt = "Žiadna vlastná banka."
@@ -2249,6 +2359,8 @@ func _refresh_label(force_firm_list: bool = true) -> void:
 	_refresh_label_minister(iso)
 
 func _toggle_news() -> void:
+	if map and map.line_mode != "":
+		map.cancel_line()
 	var p = get_node_or_null("NewsPanel")
 	if p == null:
 		_build_news_panel()
@@ -2300,6 +2412,8 @@ func _fill_news(cat: String) -> void:
 	lab.text = "NOVINY\n" + ("\n".join(lines) if lines.size() > 0 else "Zatiaľ žiadna správa v tomto filtri.")
 
 func _toggle_ships() -> void:
+	if map and map.line_mode != "":
+		map.cancel_line()
 	var p = get_node_or_null("ShipsPanel")
 	if p == null:
 		p = PanelContainer.new()
@@ -2317,33 +2431,49 @@ func _toggle_ships() -> void:
 			pick.add_item("%s (%s)" % [str(row.get("name", id)), EconMath.eur(float(row.get("price", 0)))])
 			pick.set_item_metadata(pick.item_count - 1, str(id))
 		box.add_child(pick)
+		var status = Label.new()
+		status.name = "ShipsStatus"
+		status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		status.custom_minimum_size = Vector2(420, 0)
+		status.visible = false
+		var set_ship_status = func(msg: String, ok: bool) -> void:
+			status.text = msg
+			status.add_theme_color_override("font_color", UiPalette.OK if ok else UiPalette.BAD)
+			status.visible = msg != ""
+			_feedback(msg, ok)
 		var buy = Button.new()
 		buy.text = "Kúpiť od štátu"
 		buy.pressed.connect(func():
 			var e = ShipSystem.buy(str(pick.get_item_metadata(pick.selected)), false)
-			_feedback(e if e != "" else "Loď kúpená.", e == "")
-			_fill_ships())
+			set_ship_status.call(e if e != "" else "Loď kúpená.", e == "")
+			_fill_ships()
+			_refresh_label())
 		box.add_child(buy)
 		var yard = Button.new()
 		yard.text = "Postaviť v lodenici (72 %)"
 		yard.pressed.connect(func():
 			var e2 = ShipSystem.buy(str(pick.get_item_metadata(pick.selected)), true)
-			_feedback(e2 if e2 != "" else "Loď postavená.", e2 == "")
-			_fill_ships())
+			set_ship_status.call(e2 if e2 != "" else "Loď postavená v lodenici.", e2 == "")
+			_fill_ships()
+			_refresh_label())
 		box.add_child(yard)
 		var sell = Button.new()
 		sell.text = "Predať prvú vojenskú loď štátu"
 		sell.pressed.connect(func():
 			var e3 = ""
+			var sold_any = false
 			for s in ShipSystem.fleet():
 				if str(s.get("kind", "")) == "military":
 					e3 = ShipSystem.sell_military(str(s.get("id", "")))
+					sold_any = true
 					break
-			if e3 == "" and ShipSystem.fleet().is_empty():
-				e3 = "Žiadna vojenská loď."
-			_feedback(e3 if e3 != "" else "Predané.", e3 == "")
-			_fill_ships())
+			if not sold_any:
+				e3 = "Žiadna vojenská loď na predaj."
+			set_ship_status.call(e3 if e3 != "" else "Vojenská loď predaná štátu.", e3 == "")
+			_fill_ships()
+			_refresh_label())
 		box.add_child(sell)
+		box.add_child(status)
 		var lab = Label.new()
 		lab.name = "ShipsBody"
 		lab.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -2355,6 +2485,10 @@ func _toggle_ships() -> void:
 		box.add_child(close)
 	p.visible = not p.visible
 	if p.visible:
+		var st = p.find_child("ShipsStatus", true, false) as Label
+		if st:
+			st.text = ""
+			st.visible = false
 		_fill_ships()
 
 func _fill_ships() -> void:
@@ -2367,6 +2501,8 @@ func _fill_ships() -> void:
 	lab.text = "\n".join(lines) if lines.size() > 0 else "Žiadna loď. Prázdna flotila nemení dopravu."
 
 func _toggle_arms() -> void:
+	if map and map.line_mode != "":
+		map.cancel_line()
 	var p = get_node_or_null("ArmsPanel")
 	if p == null:
 		p = PanelContainer.new()
@@ -2381,35 +2517,49 @@ func _toggle_arms() -> void:
 		pick.name = "BpPick"
 		for id in ArmsSystem.catalog.keys():
 			var row: Dictionary = ArmsSystem.catalog[str(id)]
-			pick.add_item(str(row.get("name", id)))
+			pick.add_item("%s (%s)" % [str(row.get("name", id)), EconMath.eur(float(row.get("price", 0.0)))])
 			pick.set_item_metadata(pick.item_count - 1, str(id))
 		box.add_child(pick)
 		var name_box = LineEdit.new()
 		name_box.name = "DesignName"
 		name_box.placeholder_text = "Vlastný názov"
 		box.add_child(name_box)
+		var status = Label.new()
+		status.name = "ArmsStatus"
+		status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		status.custom_minimum_size = Vector2(420, 0)
+		status.visible = false
+		var set_arms_status = func(msg: String, ok: bool) -> void:
+			status.text = msg
+			status.add_theme_color_override("font_color", UiPalette.OK if ok else UiPalette.BAD)
+			status.visible = msg != ""
+			_feedback(msg, ok)
 		var buy = Button.new()
 		buy.text = "Kúpiť blueprint"
 		buy.pressed.connect(func():
 			var e = ArmsSystem.buy_bp(str(pick.get_item_metadata(pick.selected)))
-			_feedback(e if e != "" else "Blueprint kúpený.", e == "")
-			_fill_arms())
+			set_arms_status.call(e if e != "" else "Blueprint kúpený.", e == "")
+			_fill_arms()
+			_refresh_label())
 		box.add_child(buy)
 		var make = Button.new()
 		make.text = "Navrhnúť"
 		make.pressed.connect(func():
 			var e2 = ArmsSystem.design(str(pick.get_item_metadata(pick.selected)), name_box.text, 100000.0, 50.0, 60.0)
-			_feedback(e2 if e2 != "" else "Návrh hotový.", e2 == "")
-			_fill_arms())
+			set_arms_status.call(e2 if e2 != "" else "Návrh hotový.", e2 == "")
+			_fill_arms()
+			_refresh_label())
 		box.add_child(make)
 		var sell = Button.new()
 		sell.text = "Predať prvý návrh štátu"
 		sell.pressed.connect(func():
 			var rows = ArmsSystem.designs()
 			var e3 = "Žiadny návrh." if rows.is_empty() else ArmsSystem.sell(str(rows[0].get("id", "")))
-			_feedback(e3 if e3 != "" else "Predané.", e3 == "")
-			_fill_arms())
+			set_arms_status.call(e3 if e3 != "" else "Návrh predaný štátu.", e3 == "")
+			_fill_arms()
+			_refresh_label())
 		box.add_child(sell)
+		box.add_child(status)
 		var lab = Label.new()
 		lab.name = "ArmsBody"
 		lab.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -2421,16 +2571,22 @@ func _toggle_arms() -> void:
 		box.add_child(close)
 	p.visible = not p.visible
 	if p.visible:
+		var st = p.find_child("ArmsStatus", true, false) as Label
+		if st:
+			st.text = ""
+			st.visible = false
 		_fill_arms()
 
 func _fill_arms() -> void:
 	var lab = get_node_or_null("ArmsPanel/ArmsBox/ArmsBody")
 	if lab == null:
 		return
+	var kind_sk := {"weapon": "zbraň", "tank": "tank", "aircraft": "lietadlo", "civil_air": "civilné lietadlo"}
 	var lines: PackedStringArray = PackedStringArray()
 	lines.append("Zbrojný bonus ×%.3f, letecký ×%.3f (bez návrhov je 1)." % [ArmsSystem.arms_mult(), ArmsSystem.air_mult()])
 	for d in ArmsSystem.designs():
-		lines.append("%s (%s) kvalita %.0f" % [str(d.get("name", "")), str(d.get("kind", "")), float(d.get("quality", 0))])
+		var k := str(d.get("kind", ""))
+		lines.append("%s (%s) kvalita %.0f" % [str(d.get("name", "")), str(kind_sk.get(k, k)), float(d.get("quality", 0))])
 	lab.text = "\n".join(lines)
 
 func _refresh_label_minister(iso: String) -> void:
@@ -2443,7 +2599,7 @@ func _refresh_label_minister(iso: String) -> void:
 				continue
 			if str(firm.get("country", "")) != iso:
 				continue
-			ai_names += "%s (%s)\n" % [str(firm.get("name", "")), str(firm.get("industry", ""))]
+			ai_names += "%s (%s)\n" % [str(firm.get("name", "")), place_name(str(firm.get("industry", "")))]
 			shown_ai += 1
 			if shown_ai >= 8:
 				break
@@ -2466,12 +2622,20 @@ func _refresh_label_minister(iso: String) -> void:
 # ===== JUAN3: Postaviť tu, detail firmy, úvery banky =====
 var place_kind: OptionButton
 var place_hint: Label
+var _place_city_btn: Button
+var _place_city_iso: String = ""
+var _place_city_name: String = ""
+var _city_panel_iso: String = ""
+var _city_panel_name: String = ""
 var my_firms_buttons: VBoxContainer
 var _firm_button_ids: String = "-"
 var cons_rate_box: SpinBox
 var firm_detail_panel: PanelContainer
 var firm_detail_id: String = ""
 var _detail_day: int = -1
+var _detail_scroll: ScrollContainer
+var _detail_upgrade_note: String = ""
+var _detail_upgrade_ok: bool = false
 var _detail_title: Label
 var _detail_chart
 var _firm_plate: PanelContainer
@@ -2520,10 +2684,68 @@ func _build_place_panel(parent: Node) -> void:
 	b.tooltip_text = "Vyber krajinu na mape, stlač a potom klikni na miesto v tej krajine. Esc zruší."
 	b.pressed.connect(_on_place_here)
 	parent.add_child(b)
+	_place_city_btn = Button.new()
+	_place_city_btn.name = "PlaceInCityButton"
+	_place_city_btn.text = "Postaviť vo vybranom meste"
+	_place_city_btn.visible = false
+	_place_city_btn.pressed.connect(_on_place_in_city)
+	parent.add_child(_place_city_btn)
 	place_hint = Label.new()
 	place_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	place_hint.text = "1) klikni na krajinu  2) vyber typ  3) Postaviť tu  4) klikni na miesto v krajine"
 	parent.add_child(place_hint)
+
+func _select_place_city(iso: String, city_name: String) -> void:
+	_place_city_iso = iso
+	_place_city_name = city_name
+	var cname := str(GameState.world.get(iso, {}).get("name_sk", iso))
+	if _place_city_btn:
+		_place_city_btn.text = "Postaviť v meste %s" % city_name
+		_place_city_btn.visible = true
+	if place_hint:
+		place_hint.text = "Vybrané mesto: %s (%s). Vyber typ firmy a klikni „Postaviť v meste %s“ alebo „Postaviť tu“ pre ručné umiestnenie na mape." % [city_name, cname, city_name]
+
+func _clear_place_city() -> void:
+	_place_city_iso = ""
+	_place_city_name = ""
+	if _place_city_btn:
+		_place_city_btn.visible = false
+	if place_hint:
+		place_hint.text = "1) klikni na krajinu  2) vyber typ  3) Postaviť tu  4) klikni na miesto v krajine"
+
+func _on_place_in_city() -> void:
+	if not GameState.running:
+		_on_start()
+	if _place_city_iso == "" or _place_city_name == "":
+		_feedback("Nie je vybrané žiadne mesto.", false)
+		return
+	var city: Dictionary = TerrainSystem.city_named(_place_city_iso, _place_city_name)
+	if city.is_empty():
+		_feedback("Mesto %s sa nenašlo." % _place_city_name, false)
+		return
+	var kind = selected_place_kind()
+	var center: Vector2 = city.pos
+	var rad: float = maxf(float(city.get("r", 0.5)), 0.3)
+	var res: Dictionary = IndustrySystem.place_at(_place_city_iso, kind, center)
+	if not bool(res.get("ok", false)):
+		for step_r in [rad * 0.35, rad * 0.65, rad * 0.95]:
+			for ang_i in 8:
+				var ang: float = float(ang_i) * TAU / 8.0
+				var cand: Vector2 = center + Vector2(cos(ang), sin(ang)) * float(step_r)
+				var try_res: Dictionary = IndustrySystem.place_at(_place_city_iso, kind, cand)
+				if bool(try_res.get("ok", false)):
+					res = try_res
+					break
+			if bool(res.get("ok", false)):
+				break
+	if bool(res.get("ok", false)):
+		if map and map.place_mode:
+			map.cancel_place()
+		_feedback("Postavené: %s v meste %s (%s)." % [place_name(kind), _place_city_name, str(GameState.world.get(_place_city_iso, {}).get("name_sk", _place_city_iso))], true)
+	else:
+		_feedback("Stavba v %s: %s" % [_place_city_name, str(res.get("reason", ""))], false)
+	_redraw_views()
+	_refresh_label()
 
 func selected_place_kind() -> String:
 	if place_kind == null or place_kind.selected < 0:
@@ -2533,6 +2755,8 @@ func selected_place_kind() -> String:
 func _on_place_here() -> void:
 	if not GameState.running:
 		_on_start()
+	if map and map.line_mode != "":
+		map.cancel_line()
 	var iso = GameState.selected_iso
 	if iso == "" or not GameState.world.has(iso) or map == null:
 		_feedback("Najprv klikni na krajinu na mape.", false)
@@ -2606,6 +2830,7 @@ func _ensure_firm_detail() -> void:
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	outer.add_child(sc)
+	_detail_scroll = sc
 	var box = VBoxContainer.new()
 	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sc.add_child(box)
@@ -2665,10 +2890,14 @@ func open_firm_detail(firm_id: String) -> void:
 		_ensure_firm_detail()
 		firm_detail_id = firm_id
 		_detail_bank = true
+		_detail_upgrade_note = ""
 		_bank_ctrl_built = false
 		_layout_firm_detail()
 		firm_detail_panel.visible = true
 		_fill_firm_detail()
+		if _detail_scroll:
+			_detail_scroll.scroll_vertical = 0
+			_detail_scroll.set_deferred("scroll_vertical", 0)
 		return
 	_detail_bank = false
 	var firm = GameState.firm_by_id(firm_id)
@@ -2676,9 +2905,13 @@ func open_firm_detail(firm_id: String) -> void:
 		return
 	_ensure_firm_detail()
 	firm_detail_id = firm_id
+	_detail_upgrade_note = ""
 	_layout_firm_detail()
 	firm_detail_panel.visible = true
 	_fill_firm_detail()
+	if _detail_scroll:
+		_detail_scroll.scroll_vertical = 0
+		_detail_scroll.set_deferred("scroll_vertical", 0)
 
 func close_firm_detail() -> void:
 	if firm_detail_panel:
@@ -2746,6 +2979,7 @@ func _fill_firm_detail() -> void:
 	_detail_info.text = "\n".join(lines)
 	_detail_info.tooltip_text = ""
 	for c in _detail_mgr.get_children():
+		_detail_mgr.remove_child(c)
 		c.queue_free()
 	var goods_row = HFlowContainer.new()
 	goods_row.name = "FirmGoodsIcons"
@@ -2755,15 +2989,34 @@ func _fill_firm_detail() -> void:
 	lv.text = "ÚROVEŇ %d/3%s" % [IndustrySystem.firm_level(firm), "  (založená v banke)" if str(firm.get("pledged", "")) != "" else ""]
 	_detail_mgr.add_child(lv)
 	if IndustrySystem.firm_level(firm) < 3:
+		var next_lv: int = IndustrySystem.firm_level(firm) + 1
+		var req_id: String = "upg%d" % next_lv
+		var req_missing: bool = not bool(GameState.config.get("dev", false)) and not (req_id in GameState.player.get("done", []))
 		var ub = Button.new()
 		ub.name = "UpgradeFirm"
-		ub.text = "Vylepšiť na úroveň %d (%s)" % [IndustrySystem.firm_level(firm) + 1, EconMath.eur(IndustrySystem.upgrade_cost(firm))]
+		ub.text = "Vylepšiť na úroveň %d (%s)" % [next_lv, EconMath.eur(IndustrySystem.upgrade_cost(firm))]
 		ub.tooltip_text = "Úroveň 2 vyžaduje výskum Modernizácia prevádzok, úroveň 3 Priemysel 4.0. Kapacita ×1,35."
 		ub.pressed.connect(func():
 			var e = IndustrySystem.upgrade_firm(firm_detail_id)
+			_detail_upgrade_ok = e == ""
+			_detail_upgrade_note = "Firma vylepšená na úroveň %d." % IndustrySystem.firm_level(GameState.firm_by_id(firm_detail_id)) if e == "" else e
 			_feedback("Vylepšenie: %s" % ("hotovo." if e == "" else e), e == "")
-			_fill_firm_detail())
+			_fill_firm_detail()
+			_refresh_label())
 		_detail_mgr.add_child(ub)
+		var ustat = Label.new()
+		ustat.name = "UpgradeStatus"
+		ustat.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		if _detail_upgrade_note != "":
+			ustat.text = _detail_upgrade_note
+			ustat.add_theme_color_override("font_color", UiPalette.OK if _detail_upgrade_ok else UiPalette.BAD)
+		elif req_missing:
+			var rname := str(GameState.research_def(req_id).get("name", req_id))
+			ustat.text = "Vyžaduje výskum „%s“." % rname
+			ustat.add_theme_color_override("font_color", UiPalette.WARN)
+		else:
+			ustat.visible = false
+		_detail_mgr.add_child(ustat)
 	var ib = Button.new()
 	ib.text = "IPO: predať 30 % akcií na burze"
 	ib.pressed.connect(func():
@@ -3007,6 +3260,7 @@ func _fill_bank_detail() -> void:
 		return
 	_bank_ctrl_built = true
 	for c in _detail_mgr.get_children():
+		_detail_mgr.remove_child(c)
 		c.queue_free()
 	BankProducts.ensure(b)
 	_bank_info = Label.new()
@@ -3318,8 +3572,18 @@ func _refresh_juan4() -> void:
 		var sig = "%s|%s|%s" % [str(st.get("done", [])), str(st.get("current", "")), str(GameState.player.get("gender", ""))]
 		if focus_bar:
 			focus_bar.value = PoliticsSystem.focus_progress()
-		if focus_label and str(st.get("current", "")) != "":
-			focus_label.text = "Beží: %s (zostáva %d dní)" % [str(PoliticsSystem.focus_def(str(st.current)).get("name", "")), int(st.get("left", 0))]
+		if focus_label:
+			var cur_f := str(st.get("current", ""))
+			if cur_f != "":
+				focus_label.text = "Beží: %s (zostáva %d dní)" % [str(PoliticsSystem.focus_def(cur_f).get("name", "")), int(st.get("left", 0))]
+			else:
+				var comp := PoliticsSystem.focus_completion()
+				if int(comp.done) <= 0:
+					focus_label.text = "Vyber cieľ v strome. Každý dáva trvalý bonus."
+				elif float(comp.ratio) >= 0.999:
+					focus_label.text = "Všetky dostupné ciele sú splnené (100 %)."
+				else:
+					focus_label.text = "Splnené ciele: %d/%d (%d %%). Vyber ďalší cieľ v strome." % [int(comp.done), int(comp.total), int(round(float(comp.ratio) * 100.0))]
 		if sig != _focus_sig:
 			_focus_sig = sig
 			_rebuild_focus()
@@ -3327,7 +3591,18 @@ func _refresh_juan4() -> void:
 func _rebuild_focus() -> void:
 	var st = PoliticsSystem.focus_state() if GameState.running else {"current": "", "left": 0}
 	var cur = str(st.get("current", ""))
-	focus_label.text = "Beží: %s (zostáva %d dní)" % [str(PoliticsSystem.focus_def(cur).get("name", "")), int(st.get("left", 0))] if cur != "" else "Vyber cieľ v strome. Každý dáva trvalý bonus."
+	if cur != "":
+		focus_label.text = "Beží: %s (zostáva %d dní)" % [str(PoliticsSystem.focus_def(cur).get("name", "")), int(st.get("left", 0))]
+	elif GameState.running:
+		var comp := PoliticsSystem.focus_completion()
+		if int(comp.done) <= 0:
+			focus_label.text = "Vyber cieľ v strome. Každý dáva trvalý bonus."
+		elif float(comp.ratio) >= 0.999:
+			focus_label.text = "Všetky dostupné ciele sú splnené (100 %)."
+		else:
+			focus_label.text = "Splnené ciele: %d/%d (%d %%). Vyber ďalší cieľ v strome." % [int(comp.done), int(comp.total), int(round(float(comp.ratio) * 100.0))]
+	else:
+		focus_label.text = "Vyber cieľ v strome. Každý dáva trvalý bonus."
 	if focus_bar:
 		focus_bar.value = PoliticsSystem.focus_progress() if GameState.running else 0.0
 	focus_box.rebuild()
@@ -3380,7 +3655,7 @@ func _refresh_research(force: bool = false) -> void:
 		parts.append("%s (%d dní)" % [str(r.get("name", r.get("id", ""))), int(r.get("left", 0))])
 	if research_label:
 		research_label.text = "Sloty: %d/%d. Beží: %s" % [run.size(), GameState.research_slots() if not GameState.player.is_empty() else 1, ", ".join(parts) if not parts.is_empty() else "nič"]
-	var sig = "%s|%s|%s|%s" % [str(GameState.player.get("done", [])), str(run.map(func(x): return x.get("id", ""))), str(GameState.player.get("research_queue", [])), str(GameState.player.get("rnd_center", false))]
+	var sig = "%s|%s|%s|%s|%s|%s" % [str(GameState.running), str(not GameState.player.is_empty()), str(GameState.player.get("done", [])), str(run.map(func(x): return x.get("id", ""))), str(GameState.player.get("research_queue", [])), str(GameState.player.get("rnd_center", false))]
 	if force or sig != _research_sig:
 		_research_sig = sig
 		research_box.rebuild()
@@ -3452,6 +3727,8 @@ func _fmt_int(v: float) -> String:
 	return s + out
 
 func open_city_panel(iso: String, city_name: String) -> void:
+	_city_panel_iso = iso
+	_city_panel_name = city_name
 	if city_panel == null:
 		city_panel = PanelContainer.new()
 		city_panel.name = "CityPanel"
@@ -3461,14 +3738,6 @@ func open_city_panel(iso: String, city_name: String) -> void:
 		city_panel.add_child(outer)
 		var top = HBoxContainer.new()
 		outer.add_child(top)
-		var csc = ScrollContainer.new()
-		csc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-		csc.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		outer.add_child(csc)
-		var box = VBoxContainer.new()
-		box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		csc.add_child(box)
-		win_mgr.register(city_panel, "city", _city_rect, 40.0, Vector2(320, 200))
 		var hl = Label.new()
 		hl.text = "MESTO"
 		hl.theme_type_variation = "HeaderLabel"
@@ -3478,19 +3747,40 @@ func open_city_panel(iso: String, city_name: String) -> void:
 		cb.text = "Zavrieť ×"
 		cb.pressed.connect(func(): city_panel.visible = false)
 		top.add_child(cb)
+		var bb = Button.new()
+		bb.name = "CityBuildButton"
+		bb.text = "Postaviť v tomto meste"
+		bb.pressed.connect(func():
+			city_panel.visible = false
+			if _prototype_3d != null:
+				_toggle_3d_prototype()
+			GameState.selected_iso = _city_panel_iso
+			GameState.set_view("world")
+			_on_zoom_sync()
+			if side_panel and not side_panel.visible:
+				toggle_side_panel()
+			_select_place_city(_city_panel_iso, _city_panel_name)
+			var cdata: Dictionary = TerrainSystem.city_named(_city_panel_iso, _city_panel_name)
+			if map and not cdata.is_empty():
+				var cp: Vector2 = cdata.pos
+				map.pan += map.size * 0.5 - map._to_screen(cp)
+				map.queue_redraw()
+			show_tab("Založiť")
+			_refresh_label())
+		outer.add_child(bb)
+		var csc = ScrollContainer.new()
+		csc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		csc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		outer.add_child(csc)
+		var box = VBoxContainer.new()
+		box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		csc.add_child(box)
+		win_mgr.register(city_panel, "city", _city_rect, 40.0, Vector2(320, 220))
 		city_label = Label.new()
 		city_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		city_label.custom_minimum_size = Vector2(260, 0)
 		city_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		box.add_child(city_label)
-		var bb = Button.new()
-		bb.text = "Postaviť v tomto meste"
-		bb.pressed.connect(func():
-			city_panel.visible = false
-			GameState.set_view("world")
-			_on_zoom_sync()
-			show_tab("Založiť"))
-		box.add_child(bb)
 	city_label.text = city_text(iso, city_name) + _media_line(iso)  # JUAN22
 	city_label.text += Society.city_text(iso, city_name)  # JUAN-P47: kriminalita, gangy, vzdelanie, spokojnost
 	var blds = Empire.buildings_in(iso, city_name)
@@ -3784,6 +4074,8 @@ func _build_burza_window() -> void:
 	sc.add_child(stock_view)
 
 func toggle_burza() -> void:
+	if map and map.line_mode != "":
+		map.cancel_line()
 	if burza_win == null:
 		return
 	burza_win.visible = not burza_win.visible
@@ -3992,6 +4284,8 @@ func _broker_ui(firm: Dictionary) -> void:
 		r2.add_child(mb)
 
 func toggle_empire() -> void:
+	if map and map.line_mode != "":
+		map.cancel_line()
 	if empire_win == null:
 		empire_win = PanelContainer.new()
 		empire_win.name = "EmpireWindow"
@@ -4100,6 +4394,7 @@ func toggle_side_panel() -> void:
 	panel_btn.tooltip_text = "Skryť podniky (Tab)" if side_panel.visible else "Podniky a založenie firmy (Tab)"
 	if side_panel.visible:
 		_refresh_label()
+	call_deferred("_position_feedback")
 
 func _input_j12(event: InputEvent) -> void:
 	# JUAN12: Tab inak zoberie navigacia fokusu

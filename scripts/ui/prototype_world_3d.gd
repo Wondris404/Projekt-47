@@ -24,6 +24,7 @@ var _labels: Control
 func setup(source_map: Control) -> void:
 	_map = source_map
 	stretch = true
+	clip_contents = true
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_viewport = SubViewport.new()
 	_viewport.size = Vector2i(1280, 720)

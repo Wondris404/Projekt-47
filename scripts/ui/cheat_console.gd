@@ -26,7 +26,7 @@ func setup(m: Node) -> void:
 	name = "CheatConsole"
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP  # blokuje kliky do hry
-	z_index = 60
+	z_index = 98
 	var dim = ColorRect.new()
 	dim.color = Color(0, 0, 0, 0.35)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -51,6 +51,7 @@ func setup(m: Node) -> void:
 	line = LineEdit.new()
 	line.name = "CheatInput"
 	line.placeholder_text = "príkaz…"
+	line.keep_editing_on_text_submit = true
 	line.text_submitted.connect(_on_submit)
 	line.gui_input.connect(_on_line_input)
 	vb.add_child(line)
@@ -59,13 +60,22 @@ func setup(m: Node) -> void:
 func open() -> void:
 	visible = true
 	line.clear()
-	line.grab_focus()
+	line.grab_focus.call_deferred()
+	line.edit.call_deferred()
 	if output.get_parsed_text() == "":
 		print_line("Napíš help pre zoznam príkazov.")
 
 func close() -> void:
 	visible = false
-	line.release_focus()
+	if line.has_focus():
+		line.release_focus()
+
+func _input(ev: InputEvent) -> void:
+	if not visible:
+		return
+	if ev is InputEventKey and ev.pressed and not ev.echo and (ev as InputEventKey).keycode == KEY_ESCAPE:
+		close()
+		get_viewport().set_input_as_handled()
 
 func print_line(t: String) -> void:
 	output.append_text(t.replace("[", "[lb]") + "\n")
@@ -98,7 +108,8 @@ func _on_submit(t: String) -> void:
 	print_line("> " + t)
 	print_line(run(t))
 	if visible:
-		line.grab_focus()
+		line.grab_focus.call_deferred()
+		line.edit.call_deferred()
 
 static func parse_amount(s: String) -> float:
 	s = s.strip_edges().to_lower().replace(" ", "").replace(",", ".")

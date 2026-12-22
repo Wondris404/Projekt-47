@@ -43,15 +43,22 @@ func open() -> void:
 	GameState.paused = true
 	visible = true
 	_home()
+	if host and host.has_method("_refresh_label"):
+		host._refresh_label()
+	if host and host.get("speed_bar"):
+		host.speed_bar.sync_clock()
 
 func close() -> void:
 	visible = false
 	GameState.paused = _was_paused
 	if host and host.has_method("_refresh_label"):
 		host._refresh_label()
+	if host and host.get("speed_bar"):
+		host.speed_bar.sync_clock()
 
 func _clear(title: String) -> void:
 	for c in box.get_children():
+		box.remove_child(c)
 		c.queue_free()
 	note.visible = false
 	var t = Label.new()
@@ -81,6 +88,9 @@ func _home() -> void:
 	_b("Uložiť hru", _save_dlg, "PauseSave")
 	_b("Načítať hru", _load_dlg, "PauseLoad")
 	_b("Nastavenia", _settings, "PauseSettings")
+	_b("Hlavné menu", func(): _confirm("Odísť do hlavného menu? Neuložený postup sa stratí.", func():
+		visible = false
+		host._quit_to_menu()), "PauseMainMenu")
 	_b("Ukončiť hru", _quit_dlg, "PauseQuit")
 
 func _is_dev() -> bool:

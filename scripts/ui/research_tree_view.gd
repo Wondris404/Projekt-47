@@ -15,6 +15,7 @@ func _node_pos(r: Dictionary) -> Vector2:
 
 func rebuild() -> void:
 	for c in get_children():
+		remove_child(c)
 		c.queue_free()
 	nodes.clear()
 	var maxx = 0.0
@@ -32,8 +33,11 @@ func rebuild() -> void:
 		var rid = str(r.get("id", ""))
 		var b = Button.new()
 		b.name = "Research_" + rid
+		var is_done = rid in done
 		var running = GameState.research_is_running(rid) if not GameState.player.is_empty() else false
-		var mark = "✔ " if rid in done else ("▶ " if running else ("⏳ " if rid in queue else ""))
+		var queued = rid in queue
+		var avail = not GameState.player.is_empty() and GameState.research_available(rid) and not queued
+		var mark = "✔ " if is_done else ("▶ " if running else ("⏳ " if queued else ("○ " if avail else "🔒 ")))
 		b.text = "%s%s %s\n%s · %d dní" % [mark, ICONS.get(str(r.get("branch", "")), ""), str(r.get("name", rid)), EconMath.eur(float(r.get("cost", 0))), int(r.get("days", 0))]
 		b.add_theme_font_size_override("font_size", 11)
 		b.position = _node_pos(r)
@@ -43,9 +47,15 @@ func rebuild() -> void:
 		var reqs: Array = r.get("requires", [])
 		b.tooltip_text = "%s\nCena %s, %d dní\nEfekt: %s%s" % [str(r.get("name", rid)), EconMath.eur(float(r.get("cost", 0))), int(r.get("days", 0)), str(r.get("text", "")),
 			("\nVyžaduje: " + ", ".join(reqs.map(func(q): return str(GameState.research_def(str(q)).get("name", q))))) if reqs.size() > 0 else ""]
-		b.disabled = GameState.player.is_empty() or not GameState.research_available(rid) or rid in queue
-		if rid in done:
+		b.disabled = GameState.player.is_empty()
+		if is_done:
 			b.modulate = Color(0.75, 1.0, 0.75)
+		elif running:
+			b.modulate = Color(1.0, 0.94, 0.72)
+		elif queued:
+			b.modulate = Color(0.82, 0.90, 1.0)
+		elif not avail:
+			b.modulate = Color(0.68, 0.70, 0.74, 0.88)
 		b.pressed.connect(func(): research_pressed.emit(rid))
 		add_child(b)
 		nodes[rid] = r

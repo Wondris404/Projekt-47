@@ -185,9 +185,11 @@ func info(ship_id: String) -> String:
 	for s in fleet():
 		if str(s.get("id", "")) != ship_id:
 			continue
+		var cg = str(s.get("cargo", ""))
+		var cargo_name = "—" if cg == "" else str(DataLoader.commodity(cg).get("name", cg))
 		return "%s\nNáklad: %s (%.0f)\nCieľ: %s\nETA: %d dní" % [
 			str(s.get("name", ship_id)),
-			str(s.get("cargo", "—")) if str(s.get("cargo", "")) != "" else "—",
+			cargo_name,
 			float(s.get("cargo_qty", 0.0)),
 			str(GameState.world.get(str(s.get("dst", "")), {}).get("name_sk", s.get("dst", ""))),
 			int(s.get("eta", 1)),

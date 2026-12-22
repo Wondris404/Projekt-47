@@ -135,6 +135,16 @@ func _fill_juan5(iso: String, c: Dictionary) -> void:
 		c["next_election"] = (absi(iso.hash()) % cycle) + 1 if cycle > 0 else -1
 	if d.has("ruling"):
 		c["party"] = str(d.ruling)
+	_sync_leader(c)
+
+func _sync_leader(c: Dictionary) -> void:
+	var ruling = str(c.get("party", ""))
+	for p in c.get("parties", []):
+		if str(p.get("id", "")) == ruling:
+			var ln = str(p.get("leader_name", "")).strip_edges()
+			if ln != "":
+				c["leader_name"] = ln
+			return
 
 func party_in(iso: String, pid: String) -> Dictionary:
 	for p in country(iso).get("parties", []):
@@ -151,12 +161,15 @@ func ensure() -> void:
 			e.politics[iso] = _new_country(str(iso))
 		elif not e.politics[iso].has("parties"):
 			_fill_juan5(str(iso), e.politics[iso])
+		else:
+			_sync_leader(e.politics[iso])
 	if not e.has("focus") or typeof(e.focus) != TYPE_DICTIONARY:
 		e["focus"] = {"done": [], "current": "", "left": 0}
 
 func country(iso: String) -> Dictionary:
 	var e = _ext()
 	if e.has("politics") and typeof(e.politics) == TYPE_DICTIONARY and e.politics.has(iso) and e.politics[iso].has("parties") and e.has("focus"):
+		_sync_leader(e.politics[iso])
 		return e.politics[iso]
 	ensure()
 	return _ext().politics.get(iso, {})
@@ -440,6 +453,7 @@ func election(iso: String, roll: float = -1.0) -> String:
 			break
 	var old = str(c.party)
 	c.party = str(winner.id)
+	_sync_leader(c)
 	c.approval = 0.55
 	c.support = ""
 	c.next_election = int(GOV_ELECTIONS.get(str(c.gov), 60))
@@ -497,11 +511,41 @@ func focus_available(fid: String) -> bool:
 			return false
 	return true
 
+func focus_completion() -> Dictionary:
+	var g = str(GameState.player.get("gender", ""))
+	var done_n := 0
+	var total_n := 0
+	var any_available := false
+	for f in FOCUS:
+		if f.has("gender") and str(f.gender) != g:
+			continue
+		var fid = str(f.id)
+		var is_done = focus_done(fid)
+		var excluded := false
+		for ex in f.get("excl", []):
+			if focus_done(str(ex)):
+				excluded = true
+				break
+		if is_done:
+			done_n += 1
+			total_n += 1
+		elif not excluded:
+			total_n += 1
+			if focus_available(fid):
+				any_available = true
+	var ratio := 0.0
+	if done_n > 0:
+		if not any_available or done_n >= total_n:
+			ratio = 1.0
+		else:
+			ratio = clampf(float(done_n) / float(maxi(total_n, 1)), 0.0, 1.0)
+	return {"done": done_n, "total": maxi(total_n, 1), "ratio": ratio}
+
 func focus_progress() -> float:
 	var st = focus_state()
 	var cur = str(st.get("current", ""))
 	if cur == "":
-		return 0.0
+		return float(focus_completion().ratio)
 	var d = float(focus_def(cur).get("days", 1))
 	return clamp(1.0 - float(st.get("left", 0)) / max(d, 1.0), 0.0, 1.0)
 

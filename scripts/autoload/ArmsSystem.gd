@@ -53,12 +53,16 @@ func _mult(kinds: Array) -> float:
 		return 1.0
 	return 1.0 + clampf(best, 0.0, 100.0) / 400.0
 
+func _plant_name(kind: String) -> String:
+	return str(DataLoader.industries.get(kind, {}).get("name", kind))
+
 func buy_bp(bp_id: String) -> String:
 	var row = catalog.get(bp_id, {})
 	if row.is_empty():
 		return "Neznámy blueprint."
-	if not has_plant(str(row.get("plant", ""))):
-		return "Treba %s." % str(row.get("plant", ""))
+	var plant_id = str(row.get("plant", ""))
+	if not has_plant(plant_id):
+		return "Treba %s." % _plant_name(plant_id)
 	if bp_id in owned():
 		return "Blueprint už máš."
 	var price = float(row.get("price", 0.0))
@@ -75,8 +79,9 @@ func design(bp_id: String, name: String, price: float, power: float, quality: fl
 		return "Neznámy blueprint."
 	if not bp_id in owned():
 		return "Najprv kúp blueprint."
-	if not has_plant(str(row.get("plant", ""))):
-		return "Chýba výrobný závod."
+	var plant_id = str(row.get("plant", ""))
+	if not has_plant(plant_id):
+		return "Chýba %s." % _plant_name(plant_id)
 	if name.strip_edges() == "":
 		return "Návrh potrebuje názov."
 	designs().append({
