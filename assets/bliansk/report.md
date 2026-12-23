@@ -1,8 +1,10 @@
 # Błiańsk v-01 — prvé priečelia
 
+Živá hmota má jedno priečelie na typ. Je v [dizajn.md](dizajn.md) a v `bliansk-hmota.blend`, 72 958 položení. Tento text je skoršia skúšobná ulica v `bliansk-navrh.blend`: osem tehlových čiel a štyri omietky na 48 domoch.
+
 Pre Ondreja. John, na Kiminej hmote 20 × 16 km. Blender 4.5.17, Cycles na CPU, 12 vzoriek na ulici a osmičke čiel, 8 vzoriek na opravených záberoch. Metre. Začiatok juhozápad, +x východ, +y sever, more na nule.
 
-Toto nie je oblečené celých 227 km². Je to prvý návrh každého typu a oblečená skúšobná ulica. Sedemdesiattri tisíc domov ostáva hlina v `bliansk-hmota.blend`. Jedna sieť na každý dom by súbor znova zhodila.
+Unikátne priečelie na každú adresu sa do jedného súboru nezmestí. Jeden objekt na dom render už raz zhodil. Na skúšobnej ulici preto ostáva osem opakujúcich sa čiel, v mestskej hmote jedno zdieľané priečelie na typ.
 
 ## Čo je zamknuté
 
@@ -16,12 +18,12 @@ Postava má 1,75 m. Na zábere dverí je dvere vyššie než hlava. Štyri silue
 
 ## Súbory
 
-- `bliansk-hmota.blend` — región, 72 927 položení, hlina.
-- `bliansk-navrh.blend` — ulica s priečelím a jedna sada každého typu.
-- `dress_street.py`, `reshoot.py` — z čoho sa sada znova postaví.
-- `region_data.py` — živé súradnice. `districts.json` je starý rám 8 × 8 km.
+- `bliansk-hmota.blend` — región, 72 958 položení, jedno zdieľané priečelie na typ. Stavia ho `build_massing.py` a `design_meshes.py`.
+- `bliansk-navrh.blend` — skúšobná ulica s ôsmimi tehlovými čelami a jedna sada každého typu.
+- `dress_street.py`, `reshoot.py` — z čoho sa tá skúšobná sada znova postaví.
+- `region_data.py` — živé súradnice, 20 × 16 km. `districts.json` je starý rám 8 × 8 km.
 
-Godot tento priečinok neimportuje. Je v ňom `.gdignore`. Tag `Błiańsk-v-01` je značka v gite. Nie je to vydanie na GitHub Releases, inštalátor hry ho nestiahne.
+Godot tento priečinok neimportuje. Je v ňom `.gdignore`. Značka `Błiańsk v-01` je značka v gite. Nie je to vydanie na GitHub Releases, inštalátor hry ju nestiahne.
 
 ## Zábery
 
@@ -61,7 +63,7 @@ V sade sú ešte úzky dom, vyšší dom, sklenená doska, hangár, tržnica, ki
 
 ## Čo zámerne nerobím
 
-Priečelie nelejeme na 4 959 tehlových domov v regióne. Najprv sa osmička zamkne, potom ide do Godotu po štvrtiach. Jeden blend nie je bežiaca mapa.
+Štyri tisíc deväťsto päťdesiatdeväť tehlových domov nesie jedno spoločné priečelie, nie osem variantov a nie kresbu adresy. Osem variantov ostáva na 48 domoch v `bliansk-navrh.blend`. Jeden blend nie je bežiaca mapa.
 
 Postavy sú prvý obrys. Nemajú chôdzu ani tvár.
 
