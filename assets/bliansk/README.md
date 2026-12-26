@@ -1,4 +1,10 @@
-# Błiańsk v-01
+# Błiańsk v-0.2
+
+[Scény pre Blender 5.3.1](https://github.com/Wondris404/Projekt-47/releases/tag/B%C5%82ia%C5%84sk-v-0.2) · [Náhľady, modely a kontrola](v0.2/README.md)
+
+![Główna](v0.2/Glowna-02.png)
+
+## Archív v-01
 
 Uličný režim Projektu-47. Zdroj modelu, nie scéna, ktorá sa dnes dá hrať.
 

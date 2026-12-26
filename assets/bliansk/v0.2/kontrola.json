@@ -1,0 +1,204 @@
+{
+  "scenes": [
+    {
+      "name": "Budovy",
+      "objects": 35,
+      "camera": "CAM_Main",
+      "mesh": 33,
+      "uv": 33,
+      "tris": 701624,
+      "mats": 35,
+      "actions": 0,
+      "external": []
+    },
+    {
+      "name": "Bursztyn",
+      "objects": 48,
+      "camera": "CAM_Astra",
+      "mesh": 31,
+      "uv": 31,
+      "tris": 302658,
+      "mats": 66,
+      "actions": 3,
+      "external": []
+    },
+    {
+      "name": "Doprava",
+      "objects": 15,
+      "camera": "CAM_Main",
+      "mesh": 13,
+      "uv": 13,
+      "tris": 44582,
+      "mats": 25,
+      "actions": 0,
+      "external": []
+    },
+    {
+      "name": "Glowna-02",
+      "objects": 138,
+      "camera": "CAM_Astra",
+      "mesh": 94,
+      "uv": 94,
+      "tris": 865840,
+      "mats": 177,
+      "actions": 0,
+      "external": []
+    },
+    {
+      "name": "Mapa",
+      "objects": 308,
+      "camera": "CAM_Main",
+      "mesh": 204,
+      "uv": 52,
+      "tris": 1078672,
+      "mats": 85,
+      "actions": 1,
+      "external": [],
+      "placements": 69324
+    },
+    {
+      "name": "Obyvatelia",
+      "objects": 64,
+      "camera": "CAM_Main",
+      "mesh": 55,
+      "uv": 55,
+      "tris": 480286,
+      "mats": 97,
+      "actions": 0,
+      "external": []
+    },
+    {
+      "name": "S1",
+      "objects": 92,
+      "camera": "CAM_Astra",
+      "mesh": 67,
+      "uv": 23,
+      "tris": 351174,
+      "mats": 54,
+      "actions": 0,
+      "external": [],
+      "placements": 20433
+    },
+    {
+      "name": "S2",
+      "objects": 66,
+      "camera": "CAM_Astra",
+      "mesh": 50,
+      "uv": 19,
+      "tris": 159232,
+      "mats": 55,
+      "actions": 0,
+      "external": [],
+      "placements": 5804
+    },
+    {
+      "name": "S3",
+      "objects": 118,
+      "camera": "CAM_Astra",
+      "mesh": 78,
+      "uv": 21,
+      "tris": 340678,
+      "mats": 54,
+      "actions": 0,
+      "external": [],
+      "placements": 19408
+    },
+    {
+      "name": "S4",
+      "objects": 48,
+      "camera": "CAM_Astra",
+      "mesh": 35,
+      "uv": 13,
+      "tris": 294112,
+      "mats": 43,
+      "actions": 0,
+      "external": [],
+      "placements": 13420
+    },
+    {
+      "name": "S5",
+      "objects": 48,
+      "camera": "CAM_Astra",
+      "mesh": 36,
+      "uv": 14,
+      "tris": 219716,
+      "mats": 49,
+      "actions": 0,
+      "external": [],
+      "placements": 6024
+    },
+    {
+      "name": "S6",
+      "objects": 76,
+      "camera": "CAM_Astra",
+      "mesh": 51,
+      "uv": 15,
+      "tris": 198978,
+      "mats": 50,
+      "actions": 0,
+      "external": [],
+      "placements": 4235
+    },
+    {
+      "name": "Zvierata",
+      "objects": 11,
+      "camera": "CAM_Main",
+      "mesh": 9,
+      "uv": 9,
+      "tris": 155022,
+      "mats": 9,
+      "actions": 0,
+      "external": []
+    }
+  ],
+  "cafe": {
+    "ok": true,
+    "pass": true,
+    "errors": [],
+    "warnings": [
+      "SM_02_Kawa_0: 38 n-gons",
+      "hidden back-to-back faces: SM_02_Kawa_0 (253 pairs) - delete to save tris",
+      "asset lowest point z=0.14 (not resting on ground plane z=0)"
+    ],
+    "skipped": [],
+    "ground_z": 0.14,
+    "zfighting": [],
+    "floating": [],
+    "back_to_back": [
+      {
+        "where": "SM_02_Kawa_0",
+        "tri_pairs": 253
+      }
+    ],
+    "enclosed": [],
+    "objects": {
+      "SM_02_Kawa_0": {
+        "verts": 760,
+        "faces": 450,
+        "tris": 1380,
+        "ngons": 38,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "wire_edges": 0,
+        "loose_verts": 0,
+        "degenerate_faces": 0,
+        "zero_length_edges": 0,
+        "inconsistent_normals_edges": 0,
+        "duplicate_verts": 0,
+        "islands": 35,
+        "inside_out_islands": 0,
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "materials": 6,
+        "uv_maps": 1,
+        "uv_oob_pct": 100.0,
+        "uv_zero_area_faces": 0,
+        "uv_overlap_pct": 0.0,
+        "uv_coverage_pct": 0.0
+      }
+    }
+  }
+}
