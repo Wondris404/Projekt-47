@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="sk" data-theme="bliansk" data-cb="none" data-rm="false" data-hc="false">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Błiańsk // Projekt-47 — Herné UI (GTA V × Cyberpunk 2077 Optika Kiroshi)</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Vlastná 1.5 px SVG sada ikon (žiadne externé CDN, žiadne logá Rockstar/CDPR, žiadne emoji) -->
+  <svg xmlns="http://www.w3.org/2000/svg" style="display:none;">
+    <symbol id="ico-euro" viewBox="0 0 20 20">
+      <path d="M14.5 5.2A5.5 5.5 0 1 0 14.5 14.8M4 8.5h8.5M4 11.5h7.5"/>
+    </symbol>
+    <symbol id="ico-shield" viewBox="0 0 20 20">
+      <path d="M10 2.5L16.5 5v4.8c0 4.2-2.8 6.8-6.5 8.2-3.7-1.4-6.5-4-6.5-8.2V5L10 2.5z"/>
+    </symbol>
+    <symbol id="ico-cross" viewBox="0 0 20 20">
+      <path d="M10 4v12M4 10h12"/>
+    </symbol>
+    <symbol id="ico-bolt" viewBox="0 0 20 20">
+      <path d="M11 2.5L5.5 11H10l-1 6.5 5.5-8.5H10l1-6.5z"/>
+    </symbol>
+    <symbol id="ico-eye" viewBox="0 0 20 20">
+      <path d="M2 10s3.2-5 8-5 8 5 8 5-3.2 5-8 5-8-5-8-5z"/>
+      <circle cx="10" cy="10" r="2.3"/>
+    </symbol>
+    <symbol id="ico-radio" viewBox="0 0 20 20">
+      <rect x="4" y="7" width="12" height="10"/>
+      <path d="M7 7V3.5M13 4.5a4 4 0 0 1 0 2.5M7 11h6M7 14h4"/>
+    </symbol>
+    <symbol id="ico-key" viewBox="0 0 20 20">
+      <circle cx="6.5" cy="10" r="3.2"/>
+      <path d="M9.7 10H17v3M14 10v2.5"/>
+    </symbol>
+    <symbol id="ico-hand" viewBox="0 0 20 20">
+      <path d="M6.5 10V5.5M9.2 9.5V4M12 9.5V4.8M14.5 11V7.5M5 11.5l1.5 5h7.5l1.5-5.5"/>
+    </symbol>
+    <symbol id="ico-id" viewBox="0 0 20 20">
+      <rect x="2.5" y="4.5" width="15" height="11"/>
+      <circle cx="7" cy="9.5" r="1.8"/>
+      <path d="M4.8 13.5c.6-1.4 3.8-1.4 4.4 0M11.5 8.5h4M11.5 11.5h3"/>
+    </symbol>
+    <symbol id="ico-wrench" viewBox="0 0 20 20">
+      <path d="M14.8 3.5a3.8 3.8 0 0 0-4.3 5.2L4 15.2 5.8 17l6.5-6.5a3.8 3.8 0 0 0 5.2-4.3l-2.2 2.2-2-2 1.5-2.9z"/>
+    </symbol>
+    <symbol id="ico-map" viewBox="0 0 20 20">
+      <path d="M2.5 5l5-2 5 2 5-2v12l-5 2-5-2-5 2V5zM7.5 3v12M12.5 5v12"/>
+    </symbol>
+    <symbol id="ico-car" viewBox="0 0 20 20">
+      <path d="M3 11.5l2-4.5h10l2 4.5v4H3v-4zM5.5 15.5v1.8M14.5 15.5v1.8"/>
+      <circle cx="6" cy="13.3" r="1"/>
+      <circle cx="14" cy="13.3" r="1"/>
+    </symbol>
+    <symbol id="ico-boat" viewBox="0 0 20 20">
+      <path d="M3 12.5L10 9l7 3.5-2 3.5H5l-2-3.5zM10 4v5M2.5 17.5c2-.8 4-.8 6 0s4 .8 6 0 3-.8 3 0"/>
+    </symbol>
+    <symbol id="ico-pad" viewBox="0 0 20 20">
+      <path d="M4.5 6.5h11l2 6.5-2.5 2.5-2.5-2.5h-5L5 15.5 2.5 13l2-6.5zM6.5 9.5v2M5.5 10.5h2M13.5 9.5h.1M14.8 10.8h.1"/>
+    </symbol>
+    <symbol id="ico-fuel" viewBox="0 0 20 20">
+      <rect x="4" y="4" width="8.5" height="13"/>
+      <path d="M12.5 8.5h2l1.5 2v4.5a1.2 1.2 0 0 1-2.4 0v-3M6 7h4.5"/>
+    </symbol>
+  </svg>
+
+  <!-- Živý 2.5D/3D Canvas ulice Błiańska + voliteľný prepínač na reálny Blender Cycles render -->
+  <canvas id="world-canvas"></canvas>
+  <img id="blender-bg-img" alt="Blender Cycles Render Koridoru Błiańsk">
+
+  <!-- Kompaktná horná testovacia lišta pre okamžité klikanie obrazoviek, režimov dňa/noci a tém [F1 skryje] -->
+  <nav id="proto-rail" aria-label="Prepínač ukážkových obrazoviek">
+    <div class="rail-group">
+      <button class="rail-btn" data-nav-screen="mainmenu">Hlavné menu</button>
+      <button class="rail-btn" data-nav-screen="loading">Loading</button>
+      <button class="rail-btn active" data-nav-screen="hud-foot">HUD Pešo</button>
+      <button class="rail-btn" data-nav-screen="hud-suv">HUD SUV</button>
+      <button class="rail-btn" data-nav-screen="hud-boat">HUD Čln (1,507m)</button>
+      <button class="rail-btn" data-nav-screen="pause" data-open-tab="map">Pauza & Mapa 20×16</button>
+      <button class="rail-btn" data-nav-screen="pause" data-open-tab="inventory">Inventár & Denník</button>
+      <button class="rail-btn" data-nav-screen="shop">Klub Bursztyn (€)</button>
+      <button class="rail-btn" data-nav-screen="pause" data-open-tab="settings">Nastavenia</button>
+      <button class="rail-btn" data-nav-screen="downed">Vyradenie (S5)</button>
+    </div>
+    <div class="rail-group">
+      <button class="rail-btn" data-env="day">Deň</button>
+      <button class="rail-btn active" data-env="night">Noc</button>
+      <button class="rail-btn" data-env="rain">Dážď</button>
+      <button class="rail-btn" data-env="interior">Izba č. 24</button>
+      <span class="rail-sep"></span>
+      <button class="rail-btn theme-pill" id="btn-toggle-theme">Téma: Błiańsk</button>
+      <button class="rail-btn" id="btn-toggle-input">Klávesnica</button>
+      <button class="rail-btn" id="btn-toggle-dev">Dev [F3]</button>
+    </div>
+  </nav>
+
+  <!-- OPTICKÝ SKENER [V] ("OPTIKA KIROSHI") — 45° retikle nad objektmi v ulici -->
+  <div id="scanner-layer">
+    <div class="scanner-frame-overlay"></div>
+    <div class="scanner-banner">OPTIKA KIROSHI // AKTÍVNY SKEN [1 JEDNOTKA = 1,00 m · FOV 60°]</div>
+    <div id="scanner-reticles"></div>
+  </div>
+
+  <!-- KOREŇ ROZHRANIA SO ŠKÁLOVANÍM 80–150 % -->
+  <div id="ui-scale-root">
+
+    <!-- ====================================================================
+         HLAVNÝ HERNÝ HUD (>82 % otvoreného stredu obrazovky!)
+         ==================================================================== -->
+    <section id="hud-layer" aria-label="Herný HUD">
+      <!-- Vľavo hore: Ostré kontextové výzvy -->
+      <div id="hud-prompts" class="scaled-anchor-tl"></div>
+
+      <!-- Stred hore: Krátky toast názvu štvrte pri vstupe -->
+      <div id="district-toast" class="scaled-anchor-tc">
+        <div class="toast-sector" id="toast-title">S1 STARÉ MESTO — UL. MORSKÁ 24</div>
+        <div class="toast-sub" id="toast-sub">November · 24 m tepna · Nadmorská výška +4,0 m</div>
+      </div>
+
+      <!-- Vpravo hore: Polícia/Teplo + Inline € (+ animovaná +/-€ zmena) + CP77 Quest Tracker pod € -->
+      <div id="hud-topright" class="scaled-anchor-tr">
+        <div class="tr-status-strip">
+          <div class="heat-cluster" id="hud-heat-box" title="Klikni pre test úrovne tepla polície">
+            <svg class="ico ico-sm"><use href="#ico-shield"></use></svg>
+            <div id="heat-pips" style="display:inline-flex;align-items:center;"></div>
+          </div>
+          <div class="euro-strip" id="hud-euro-box" title="Klikni pre ukážku +125,00 € animácie">
+            <svg class="ico"><use href="#ico-euro"></use></svg>
+            <span class="num" id="hud-euro-val">1 480,50 €</span>
+            <div class="euro-delta mono" id="hud-euro-delta">+125,00 €</div>
+          </div>
+        </div>
+
+        <div class="quest-tracker">
+          <div class="qt-head">
+            <span>KORIDOR S2 → S1: DOM Č. 24</span>
+            <span class="mono" style="font-size:10.5px;color:var(--text-secondary);">ETAPA 37</span>
+          </div>
+          <div class="qt-step">
+            <span class="qt-diamond"></span>
+            <span>Prejdi z chodníka 24 m tepny cez dvere (2,1 × 0,9 m) do izby č. 24</span>
+          </div>
+          <div class="qt-step">
+            <span class="qt-diamond"></span>
+            <span>Over nástenné svietidlo <span class="mono">SM_37_Sconce</span> mimo dráhy dverí</span>
+          </div>
+          <div class="qt-step optional">
+            <span class="qt-diamond"></span>
+            <span>[Voliteľné] Preplávaj člnom pod mostom S2–S1 (limit <span class="mono">1,507 m</span>)</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Vľavo dole: Kompaktný feed nad minimapou + Širokouhlá GTA V minimapa + 3 tenké bary pod ňou -->
+      <div id="hud-bottomleft" class="scaled-anchor-bl">
+        <div id="hud-feed">
+          <div class="feed-item">
+            <div class="feed-sender"><span>DISPEČING S2 PRÍSTAV</span><span class="mono">16:42</span></div>
+            <div>Hmla na konci bulváru pohlcuje diaľkový blok (LOD 175 m).</div>
+          </div>
+          <div class="feed-item">
+            <div class="feed-sender"><span>MAREK WRÓBEL · DOM Č. 24</span><span class="mono">16:39</span></div>
+            <div>Výklad aj izba sú osvetlené v jednej expozícii s chodníkom.</div>
+          </div>
+        </div>
+
+        <div class="minimap-shell">
+          <canvas id="minimap-canvas" width="290" height="152"></canvas>
+          <div class="minimap-overlay-top">
+            <span class="mm-tag mono"><strong>S</strong> · UL. MORSKÁ</span>
+            <span class="mm-tag mono" id="mm-dist-tag">559 m</span>
+          </div>
+        </div>
+
+        <!-- 3 tenké bary priamo pod minimapou (GTA V ergonómia + tvarové odlíšenie pri farbosleposti) -->
+        <div class="gta-bars" aria-label="Zdravie, Výdrž a Stav">
+          <div class="gta-bar-track"><div class="gta-bar-fill bar-hp" id="bar-hp-fill" style="width:86%;"></div></div>
+          <div class="gta-bar-track"><div class="gta-bar-fill bar-ar" id="bar-ar-fill" style="width:62%;"></div></div>
+          <div class="gta-bar-track"><div class="gta-bar-fill bar-st" id="bar-st-fill" style="width:91%;"></div></div>
+        </div>
+
+        <!-- Prísne inline ikona + číslo (žiadne KPI karty!) -->
+        <div class="bars-legend mono">
+          <span class="bar-inline-stat" style="color:var(--bar-health);"><span class="cb-shape">+</span><svg class="ico ico-sm"><use href="#ico-cross"></use></svg><span id="val-hp">86</span></span>
+          <span class="bar-inline-stat" style="color:var(--bar-armor);"><span class="cb-shape">▲</span><svg class="ico ico-sm"><use href="#ico-shield"></use></svg><span id="val-ar">62</span></span>
+          <span class="bar-inline-stat" style="color:var(--bar-stamina);"><span class="cb-shape">◆</span><svg class="ico ico-sm"><use href="#ico-bolt"></use></svg><span id="val-st">91</span></span>
+          <span style="color:var(--text-muted);">+4,0 m n. m.</span>
+        </div>
+      </div>
+
+      <!-- Vpravo dole: HUD Vozidla (SUV / Čln) + Výsuvný utilitárny telefón/vysielačka -->
+      <div id="hud-bottomright" class="scaled-anchor-br">
+        <!-- HUD Policajné SUV -->
+        <div class="vehicle-hud shard" id="veh-suv-panel">
+          <div class="veh-speed-row">
+            <div>
+              <span class="veh-speed-big num" id="suv-speed-val">54</span>
+              <span class="veh-unit mono">km/h</span>
+            </div>
+            <span class="veh-gear mono">D3</span>
+          </div>
+          <div class="rpm-segments" id="suv-rpm-bars"></div>
+          <div class="veh-inline-metrics mono">
+            <span class="inline-metric"><svg class="ico ico-sm"><use href="#ico-fuel"></use></svg> 78 %</span>
+            <span class="inline-metric"><svg class="ico ico-sm"><use href="#ico-car"></use></svg> r=348 mm</span>
+            <span class="inline-metric">88 °C</span>
+          </div>
+          <div style="font-size:11px;color:var(--text-secondary);margin-bottom:5px;">
+            Ľavé dvere: <span class="mono" id="suv-door-state" style="color:var(--accent-primary);">Otvorené (+0,14 m nad obrubníkom)</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;font-size:11px;">
+            <span>Plyn:</span>
+            <input type="range" id="rng-suv-speed" min="0" max="130" value="54" style="flex:1;">
+          </div>
+        </div>
+
+        <!-- HUD Prístavný čln (kn + podjazdná výška mosta S2–S1: 1,507 m) -->
+        <div class="vehicle-hud shard shard-info" id="veh-boat-panel">
+          <div class="veh-speed-row">
+            <div>
+              <span class="veh-speed-big num" id="boat-kn-val">7,8</span>
+              <span class="veh-unit mono">kn</span>
+            </div>
+            <span class="veh-gear mono" style="border-color:var(--accent-info);color:var(--accent-info);">VPRED</span>
+          </div>
+          <div class="veh-inline-metrics mono">
+            <span class="inline-metric"><svg class="ico ico-sm"><use href="#ico-boat"></use></svg> Kuter-04</span>
+            <span class="inline-metric">Hĺbka 2,85 m</span>
+            <span class="inline-metric">Kurz 042°</span>
+          </div>
+          <div class="clearance-alert" id="boat-clearance-box"></div>
+          <div style="display:flex;align-items:center;gap:6px;font-size:11px;margin-top:6px;">
+            <span>Vlna / ponor:</span>
+            <input type="range" id="rng-boat-wave" min="-5" max="11" value="0" style="flex:1;">
+          </div>
+        </div>
+
+        <!-- Výsuvný utilitárny telefón / VHF vysielačka [P] -->
+        <div id="utility-phone" class="collapsed">
+          <div class="phone-bezel" id="phone-bezel-toggle">
+            <span style="display:inline-flex;align-items:center;gap:6px;">
+              <svg class="ico ico-sm" style="color:var(--accent-primary);"><use href="#ico-radio"></use></svg>
+              VHF / Polný telefón [P]
+            </span>
+            <span class="mono" style="color:var(--text-secondary);">S1·LTE</span>
+          </div>
+          <div class="phone-body">
+            <div class="phone-tabs">
+              <button class="ptab active" data-ptab="contacts">Kontakty</button>
+              <button class="ptab" data-ptab="messages">Správy</button>
+              <button class="ptab" data-ptab="port">Prístav/€</button>
+            </div>
+            <div id="phone-tab-content"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         RADIÁLNE KOLESO PREDMETOV [Tab] (vrátane Prázdne ruky)
+         ==================================================================== -->
+    <div id="radial-overlay" role="dialog" aria-label="Radiálne koleso výstroja">
+      <div class="radial-stage scaled-anchor-cc">
+        <div id="radial-slots-host"></div>
+        <div class="radial-center" id="radial-center-info"></div>
+      </div>
+    </div>
+
+    <!-- ====================================================================
+         OBRAZOVKA 1: HLAVNÉ MENU
+         ==================================================================== -->
+    <section id="screen-mainmenu" class="screen-modal">
+      <div class="mm-column">
+        <div class="game-wordmark">
+          <div class="gw-kicker">PROJEKT-47 // GODOT 4.7</div>
+          <h1 class="gw-title">BŁIAŃSK</h1>
+          <div class="gw-sub">Baltský mestský koridor 20 × 16 km · November · Revízia Etapy 37</div>
+        </div>
+        <div class="mm-nav">
+          <button class="tbtn mm-btn" data-nav-screen="hud-foot"><span>Pokračovať — Ul. Morská, Dom č. 24</span><span class="mono">S1</span></button>
+          <button class="tbtn mm-btn" data-nav-screen="loading"><span>Načítať prechod S2 Most → S1 Bulvár</span><span class="mono">21,9 km</span></button>
+          <button class="tbtn mm-btn" data-nav-screen="pause" data-open-tab="map"><span>Taktická mapa regiónu (S1–S6)</span><span class="mono">20×16 km</span></button>
+          <button class="tbtn mm-btn" data-nav-screen="shop"><span>Obchod & Klub Bursztyn</span><span class="mono">EUR €</span></button>
+          <button class="tbtn mm-btn" data-nav-screen="pause" data-open-tab="settings"><span>Nastavenia & Optika Kiroshi</span><span class="mono">AgX / 60°</span></button>
+          <button class="tbtn mm-btn is-disabled" disabled><span>Kooperatívna hliadka (Uzamknuté)</span><span class="mono">DISABLED</span></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         OBRAZOVKA 2: LOADING
+         ==================================================================== -->
+    <section id="screen-loading" class="screen-modal">
+      <div class="loading-card shard">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span style="font-size:12px;font-weight:800;color:var(--accent-primary);letter-spacing:0.12em;">STREAMOVANIE KORIDORU S2 → S1</span>
+          <span class="num" id="loading-pct">74 %</span>
+        </div>
+        <h2 style="font-size:24px;margin:4px 0;">Most S2–S1 (1,507 m) → 24 m Tepna → Dom č. 24</h2>
+        <div class="load-bar-outer"><div class="load-bar-inner" id="loading-bar-fill"></div></div>
+        <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-secondary);" class="mono">
+          <span>Aktívne bloky terénu: 10 / 319 (hranica 950 / 1 100 m)</span>
+          <span>Floating-origin shift: (12 250, 5 200, 0)</span>
+        </div>
+        <p style="font-size:12.5px;color:var(--text-primary);margin-top:10px;">
+          Pravidlo kamery: pri pohľade z chodníka (FOV 60°) presahuje strecha 5-poschodovej tehlovej kamienice horný okraj záberu. Hmla na konci bulváru pohlcuje diaľkový LOD model (175 m).
+        </p>
+        <div style="margin-top:12px;display:flex;gap:8px;">
+          <button class="tbtn" data-nav-screen="hud-foot">Vstúpiť do ulice [Enter]</button>
+          <button class="tbtn" data-nav-screen="hud-boat">Spustiť na člne v kanáli S2</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         OBRAZOVKA 3: PAUZA MENU S HORIZONTÁLNYMI ZÁLOŽKAMI (GTA V ŠTÝL)
+         ==================================================================== -->
+    <section id="screen-pause" class="screen-modal">
+      <div class="pause-header">
+        <div style="display:flex;align-items:center;gap:12px;">
+          <span style="font-size:18px;font-weight:900;letter-spacing:0.1em;">BŁIAŃSK // PAUZA</span>
+          <span class="mono" style="font-size:11.5px;color:var(--text-secondary);">S1 CENTRUM · NOVEMBER · 16:42</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:14px;">
+          <span class="mono" style="color:var(--accent-plaster);display:inline-flex;align-items:center;gap:5px;">
+            <svg class="ico ico-sm"><use href="#ico-euro"></use></svg> 1 480,50 €
+          </span>
+          <button class="tbtn" data-nav-screen="hud-foot">Späť do hry [Esc]</button>
+        </div>
+      </div>
+
+      <!-- 7 horizontálnych záložiek podľa GTA V zadania -->
+      <div class="pause-tabs" role="tablist">
+        <button class="pause-tab active" data-pausetab="map"><span>Mapa 20×16 km</span><span class="mono">S1–S6</span></button>
+        <button class="pause-tab" data-pausetab="missions"><span>Misie & Denník</span><span class="mono">03</span></button>
+        <button class="pause-tab" data-pausetab="inventory"><span>Inventár</span><span class="mono">kg</span></button>
+        <button class="pause-tab" data-pausetab="codex"><span>Kódex S1–S6</span><span class="mono">06</span></button>
+        <button class="pause-tab" data-pausetab="settings"><span>Nastavenia</span><span class="mono">60°</span></button>
+        <button class="pause-tab" data-pausetab="saveload"><span>Uložiť / Načítať</span><span class="mono">04</span></button>
+        <button class="pause-tab" data-pausetab="game"><span>Hra & Stavy UI</span><span class="mono">QA</span></button>
+      </div>
+
+      <!-- ZÁLOŽKA 1: TAKTICKÁ MAPA 20 × 16 KM -->
+      <div class="pause-pane active" id="pane-map">
+        <div class="map-canvas-wrap">
+          <canvas id="tactical-map-canvas"></canvas>
+        </div>
+        <aside class="map-sidebar">
+          <div class="panel-box shard">
+            <div class="panel-title"><span>Navigácia & Floating Origin</span><span class="mono">GODOT 4.7</span></div>
+            <div style="font-size:11.5px;color:var(--text-secondary);margin-bottom:8px;">
+              Klikni kamkoľvek do mapy 20 × 16 km pre umiestnenie GPS bodu a prepočet lokálnych súradníc:
+            </div>
+            <div class="inline-kv"><span>Pozícia hráča</span><span class="mono">12 365 m, 5 218 m</span></div>
+            <div class="inline-kv"><span>Cieľový Waypoint</span><span class="mono" id="map-wp-world">12 890 m, 5 410 m</span></div>
+            <div class="inline-kv"><span>Vzdialenosť k cieľu</span><span class="num" id="map-wp-dist">559 m</span></div>
+            <div class="inline-kv"><span>Origin Shift</span><span class="mono">(12 250, 5 200, 0)</span></div>
+            <div class="inline-kv"><span>Lokálna pozícia</span><span class="mono" id="map-fo-local">(640,0, 210,0, +4,0 m)</span></div>
+            <div class="inline-kv"><span>Presnosť float32</span><span class="mono" style="color:var(--accent-plaster-g);" id="map-fo-status">Δ 674 m (&lt; 8 192 m OK)</span></div>
+          </div>
+
+          <div class="panel-box">
+            <div class="panel-title"><span>Vrstvy taktickej mapy</span></div>
+            <div style="display:flex;flex-direction:column;gap:5px;">
+              <button class="tbtn is-active" data-map-layer="transit">24 m Tepna & Električka (7 km)</button>
+              <button class="tbtn is-active" data-map-layer="interiors">Interiéry (Dom č. 24, Bursztyn, Klinika)</button>
+              <button class="tbtn is-active" data-map-layer="patrols">Policajné hliadky (Teplo štvrte)</button>
+              <button class="tbtn is-active" data-map-layer="maritime">Plavebný kanál & Most 1,507 m</button>
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      <!-- ZÁLOŽKA 2: MISIE & DENNÍK -->
+      <div class="pause-pane" id="pane-missions">
+        <div class="two-col-layout">
+          <div class="panel-box shard">
+            <div class="panel-title"><span>Aktívne úlohy koridoru</span><span class="mono">ETAPA 37</span></div>
+            <div class="setting-row" style="border-color:var(--accent-primary);">
+              <div>
+                <strong>1. Priehľad z chodníka do izby — Dom č. 24 (S1)</strong>
+                <div style="font-size:12px;color:var(--text-secondary);">Prejdi plynulo z 24 m tepny cez dvere (2,1 × 0,9 m, 90° pivot) do miestnosti a skontroluj svietidlo SM_37_Sconce.</div>
+              </div>
+              <span class="mono" style="color:var(--accent-primary);">SLEDOVANÉ</span>
+            </div>
+            <div class="setting-row">
+              <div>
+                <strong>2. Skúška podjazdnej výšky mosta S2–S1</strong>
+                <div style="font-size:12px;color:var(--text-secondary);">Preplávaj prístavným člnom Kuter-04 pod mostom s pevnou svetlosťou 1,507 m pri hladine rieky +0,35 m.</div>
+              </div>
+              <button class="tbtn" data-nav-screen="hud-boat">Spustiť čln</button>
+            </div>
+            <div class="setting-row">
+              <div>
+                <strong>3. Hliadkové SUV pri obrubníku (Etapa 21–36)</strong>
+                <div style="font-size:12px;color:var(--text-secondary);">Over kontakt kolies (r = 348 mm) s mokrým asfaltom a vôľu otvorených dverí nad 14 cm žulovým obrubníkom.</div>
+              </div>
+              <button class="tbtn" data-nav-screen="hud-suv">Spustiť SUV</button>
+            </div>
+          </div>
+          <div class="panel-box">
+            <div class="panel-title"><span>Denník prieskumu</span><span class="mono">27. NOV</span></div>
+            <p style="font-size:12.5px;color:var(--text-secondary);line-height:1.5;">
+              <strong>16:30 — Ul. Morská:</strong> Nízke novembrové slnko kleslo pod oblačnosť, asfalt pred domom č. 24 ostal po prehánke mokrý. Rozsvietili sa sodíkové lampy (#D48942) a prízemný výklad, zatiaľ čo horné byty kamienice sú zväčša zhasnuté.<br><br>
+              <strong>16:38 — Izba č. 24:</strong> Nástenné svietidlo <span class="mono">SM_37_Sconce</span> je osadené vpravo od zárubne mimo dráhy 90° dverného krídla. Z chodníka je stôl aj vnútorná omietka čitateľná v jednej expozícii s ulicou.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- ZÁLOŽKA 3: INVENTÁR -->
+      <div class="pause-pane" id="pane-inventory">
+        <div class="two-col-layout">
+          <div style="display:flex;flex-direction:column;gap:8px;min-height:0;">
+            <div style="display:flex;gap:5px;flex-wrap:wrap;">
+              <button class="tbtn is-active" data-inv-filter="all">Všetko (7)</button>
+              <button class="tbtn" data-inv-filter="gear">Výstroj (4)</button>
+              <button class="tbtn" data-inv-filter="med">Zdravie (1)</button>
+              <button class="tbtn" data-inv-filter="docs">Dokumenty (2)</button>
+              <button class="tbtn" data-inv-filter="quest_empty">Špeciálne [0 — Empty]</button>
+            </div>
+            <div class="inv-grid" id="inv-grid-host"></div>
+          </div>
+          <div class="panel-box shard" id="inv-detail-host"></div>
+        </div>
+      </div>
+
+      <!-- ZÁLOŽKA 4: KÓDEX S1–S6 -->
+      <div class="pause-pane" id="pane-codex">
+        <div id="codex-list-host" style="width:100%;overflow-y:auto;padding-right:6px;"></div>
+      </div>
+
+      <!-- ZÁLOŽKA 5: NASTAVENIA -->
+      <div class="pause-pane" id="pane-settings">
+        <div class="two-col-layout" style="grid-template-columns: 240px 1fr;">
+          <div style="display:flex;flex-direction:column;gap:6px;">
+            <button class="tbtn is-active" data-settab="video">Obraz (FOV 60° & UI Scale)</button>
+            <button class="tbtn" data-settab="audio">Zvuk & Vysielačka</button>
+            <button class="tbtn" data-settab="controls">Ovládanie & Rebind</button>
+            <button class="tbtn" data-settab="a11y">Prístupnosť & Farbosleposť</button>
+          </div>
+          <div class="panel-box shard" id="settings-body-host" style="overflow-y:auto;"></div>
+        </div>
+      </div>
+
+      <!-- ZÁLOŽKA 6: ULOŽIŤ / NAČÍTAŤ -->
+      <div class="pause-pane" id="pane-saveload">
+        <div class="panel-box shard" style="width:100%;overflow-y:auto;" id="saveload-host"></div>
+      </div>
+
+      <!-- ZÁLOŽKA 7: HRA & MATICA 8 POVINNÝCH STAVOV PRVKOV -->
+      <div class="pause-pane" id="pane-game">
+        <div class="two-col-layout">
+          <div class="panel-box shard">
+            <div class="panel-title"><span>Matica 8 povinných stavov UI prvkov</span><span class="mono">QA KONTROLA</span></div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+              <button class="tbtn"><span>1. Normal</span><span class="mono">DEFAULT</span></button>
+              <button class="tbtn is-hover"><span>2. Hover</span><span class="mono">PRECHOD</span></button>
+              <button class="tbtn is-active"><span>3. Active</span><span class="mono">STLAČENÉ</span></button>
+              <button class="tbtn is-focus"><span>4. Focus</span><span class="mono">KLÁVESNICA</span></button>
+              <button class="tbtn is-disabled" disabled><span>5. Disabled</span><span class="mono">UZAMKNUTÉ</span></button>
+              <button class="tbtn is-empty"><span>6. Empty</span><span class="mono">PRÁZDNY SLOT</span></button>
+              <button class="tbtn is-loading"><span>7. Loading</span><span class="mono">STREAM 74%</span></button>
+              <button class="tbtn is-error"><span>8. Error</span><span class="mono">CHYBA E-47</span></button>
+            </div>
+          </div>
+          <div class="panel-box">
+            <div class="panel-title"><span>Rýchly prechod na špeciálne obrazovky</span></div>
+            <div style="display:flex;flex-direction:column;gap:7px;">
+              <button class="tbtn" data-nav-screen="mainmenu">Otvoriť Hlavné menu</button>
+              <button class="tbtn" data-nav-screen="loading">Otvoriť Loading obrazovku</button>
+              <button class="tbtn" data-nav-screen="shop">Otvoriť Obchod / Klub Bursztyn (€)</button>
+              <button class="tbtn is-error" data-nav-screen="downed">Simulovať Vyradenie (Klinika S5 Górki)</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         OBRAZOVKA 4: OBCHOD / KLUB BURSZTYN (EUR €)
+         ==================================================================== -->
+    <section id="screen-shop" class="screen-modal">
+      <div class="pause-header">
+        <div>
+          <div style="font-size:11px;color:var(--accent-primary);font-weight:800;letter-spacing:0.14em;">S1 STARÉ MESTO · JANTÁROVÝ SUTERÉN</div>
+          <h2 style="font-size:24px;font-weight:900;text-transform:uppercase;">KLUB BURSZTYN & PRÍSTAVNÝ ZÁSOBOVAČ</h2>
+        </div>
+        <div style="display:flex;align-items:center;gap:14px;">
+          <div class="euro-strip" style="pointer-events:none;">
+            <svg class="ico"><use href="#ico-euro"></use></svg>
+            <span class="num" id="shop-euro-val">1 480,50 €</span>
+          </div>
+          <button class="tbtn" data-nav-screen="hud-foot">Odísť na ulicu [Esc]</button>
+        </div>
+      </div>
+      <div class="panel-box shard" style="flex:1;overflow-y:auto;" id="shop-items-host"></div>
+    </section>
+
+    <!-- ====================================================================
+         OBRAZOVKA 5: VYRADENIE (KLINIKA S5 GÓRKI)
+         ==================================================================== -->
+    <section id="screen-downed" class="screen-modal">
+      <div class="downed-banner shard shard-danger">
+        <div class="mono" style="font-size:11.5px;color:var(--text-secondary);">ZÁSAH ZÁCHRANNEJ SLUŽBY · SEKTOR S1 → S5</div>
+        <div class="downed-word">VYRADENÝ</div>
+        <p style="font-size:13.5px;color:var(--text-primary);margin:10px 0 14px;">
+          Hliadka ťa previezla na prízemie <strong>Mestskej kliniky S5 Górki (+38,0 m n. m.)</strong>. Tvoj výstroj ostal uložený, ambulantné ošetrenie bude zúčtované v EUR.
+        </p>
+        <div class="inline-kv"><span>Miesto prebudenia</span><span class="mono">S5 Górki — Prízemie kliniky</span></div>
+        <div class="inline-kv"><span>Ambulantný poplatok</span><span class="num" style="color:var(--accent-danger-bright);">-120,00 €</span></div>
+        <div style="margin-top:16px;display:flex;gap:10px;">
+          <button class="tbtn is-active" id="btn-respawn-gorki">Prepustiť z kliniky (-120,00 €)</button>
+          <button class="tbtn" data-nav-screen="pause" data-open-tab="saveload">Načítať poslednú pozíciu</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         DEV OVERLAY [F3] — TELEMETRIA KORIDORU, FLOATING ORIGIN & >82 % STRED
+         ==================================================================== -->
+    <aside id="dev-overlay" aria-label="Vývojárska telemetria F3">
+      <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line-dim);padding-bottom:4px;">
+        <strong style="color:var(--accent-info);">PROJEKT-47 // DEV OVERLAY [F3] · GODOT 4.7</strong>
+        <span class="mono">REV. ETAPA 37</span>
+      </div>
+      <div class="dev-grid mono">
+        <div>Otvorený stred HUD: <strong style="color:var(--accent-plaster-g);" id="dev-open-center">88,4 %</strong></div>
+        <div>Rozlíšenie: <span id="dev-res">1920 × 1080 px</span></div>
+        <div>Frame / Worst sync: <span>16,4 ms / 71,3 ms</span></div>
+        <div>Terénne bloky: <span>10 / 319 (950/1100 m)</span></div>
+        <div>Floating Origin: <span>(12 250, 5 200, 0)</span></div>
+        <div>LOD switch budov: <span>165 / 175 m (17 domov)</span></div>
+        <div>Kamera 3. os.: <span>FOV 60° · -3,2 m / +1,6 m</span></div>
+        <div>SM_37_Sconce: <span>976 / 1 800 tri · PASS</span></div>
+      </div>
+    </aside>
+
+  </div>
+
+  <script src="viewport.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,899 @@
+{
+  "blend_file": "bliansk_assets_catalog.blend",
+  "blender_version": "5.3.1",
+  "unique_assets_count": 38,
+  "total_unique_tris": 18810,
+  "contact_sheet_render_seconds": 164.18,
+  "total_build_seconds": 164.94,
+  "resolution": [
+    2000,
+    1250
+  ],
+  "assets": [
+    {
+      "code": "SM_01",
+      "name": "SM_01_Kamienica_Brick_5F",
+      "title": "Tehlová kamienica 5NP (#6B443C)",
+      "category": "Budovy S1–S4",
+      "ref_id": "gtav_081",
+      "dims_m": [
+        12.8,
+        13.8,
+        19.3
+      ],
+      "tris": 3848,
+      "materials": [
+        "MAT_GraniteCurb",
+        "MAT_BrickOld",
+        "MAT_PlasterWarm",
+        "MAT_BrickDark",
+        "MAT_CastIronDark",
+        "MAT_BalticWood",
+        "MAT_WindowWarmLit",
+        "MAT_GlassUpperDark",
+        "MAT_RoofSlate"
+      ],
+      "label_px": [
+        161.7,
+        435.2
+      ]
+    },
+    {
+      "code": "SM_02",
+      "name": "SM_02_Kamienica_Plaster_5F",
+      "title": "Omietková kamienica 5NP (#D9C6A6)",
+      "category": "Budovy S1–S4",
+      "ref_id": "gtavi_084",
+      "dims_m": [
+        12.16,
+        14.07,
+        18.95
+      ],
+      "tris": 2180,
+      "materials": [
+        "MAT_GraniteCurb",
+        "MAT_PlasterGreen",
+        "MAT_PlasterWarm",
+        "MAT_CastIronDark",
+        "MAT_OldTownRed",
+        "MAT_WindowWarmLit",
+        "MAT_GlassUpperDark",
+        "MAT_BalticWood",
+        "MAT_RoofSlate"
+      ],
+      "label_px": [
+        401.2,
+        435.2
+      ]
+    },
+    {
+      "code": "SM_03",
+      "name": "SM_03_Corner_Block_S1",
+      "title": "Rohová kamienica s arkierom S1",
+      "category": "Budovy S1–S4",
+      "ref_id": "gtav_004",
+      "dims_m": [
+        15.3,
+        15.3,
+        19.4
+      ],
+      "tris": 1660,
+      "materials": [
+        "MAT_GraniteCurb",
+        "MAT_BrickDark",
+        "MAT_BrickOld",
+        "MAT_RoofSlate",
+        "MAT_PlasterWarm",
+        "MAT_GlassUpperDark",
+        "MAT_BalticWood",
+        "MAT_WindowWarmLit",
+        "MAT_CastIronDark"
+      ],
+      "label_px": [
+        640.7,
+        435.2
+      ]
+    },
+    {
+      "code": "SM_04",
+      "name": "SM_04_Dom24_Hero_Shell",
+      "title": "Dom č. 24 (Hero priehľad do izby)",
+      "category": "Budovy S1–S4",
+      "ref_id": "cp77_007",
+      "dims_m": [
+        12.4,
+        13.2,
+        19.4
+      ],
+      "tris": 2012,
+      "materials": [
+        "MAT_BalticWood",
+        "MAT_BrickOld",
+        "MAT_PlasterWarm",
+        "MAT_GraniteCurb",
+        "MAT_OldTownRed",
+        "MAT_GlassClear",
+        "MAT_PoliceSilver",
+        "MAT_EnamelBlue24",
+        "MAT_GlassUpperDark",
+        "MAT_WindowWarmLit",
+        "MAT_RoofSlate"
+      ],
+      "label_px": [
+        880.2,
+        435.2
+      ]
+    },
+    {
+      "code": "SM_05",
+      "name": "SM_05_Port_Warehouse_S2",
+      "title": "Prístavný sklad S2 (tehla + oceľ)",
+      "category": "Budovy S1–S4",
+      "ref_id": "cp77_038",
+      "dims_m": [
+        16.3,
+        12.05,
+        8.3
+      ],
+      "tris": 284,
+      "materials": [
+        "MAT_GraniteCurb",
+        "MAT_BrickDark",
+        "MAT_PortSteel",
+        "MAT_CastIronDark",
+        "MAT_GlassUpperDark"
+      ],
+      "label_px": [
+        1119.8,
+        435.2
+      ]
+    },
+    {
+      "code": "SM_06",
+      "name": "SM_06_Panelak_11F_S4",
+      "title": "11-podlažný panelák S4 (31,4 m)",
+      "category": "Budovy S1–S4",
+      "ref_id": "cp77_145",
+      "dims_m": [
+        18.4,
+        13.3,
+        33.8
+      ],
+      "tris": 1152,
+      "materials": [
+        "MAT_GraniteCurb",
+        "MAT_PanelakConcrete",
+        "MAT_RoofSlate",
+        "MAT_CastIronDark",
+        "MAT_PanelakBlueRail",
+        "MAT_GlassUpperDark",
+        "MAT_WindowWarmLit"
+      ],
+      "label_px": [
+        1359.3,
+        435.2
+      ]
+    },
+    {
+      "code": "SM_07",
+      "name": "SM_07_Fisherman_Cottage_S3",
+      "title": "Rybárska chata S3 Mierzeja",
+      "category": "Budovy S1–S4",
+      "ref_id": "gtavi_030",
+      "dims_m": [
+        9.2,
+        7.2,
+        6.05
+      ],
+      "tris": 164,
+      "materials": [
+        "MAT_GraniteCurb",
+        "MAT_PlasterGreen",
+        "MAT_BalticWood",
+        "MAT_WindowWarmLit",
+        "MAT_RoofSlate",
+        "MAT_BrickOld"
+      ],
+      "label_px": [
+        1598.8,
+        435.2
+      ]
+    },
+    {
+      "code": "SM_08",
+      "name": "SM_08_Passage_Arcade_S1",
+      "title": "Staromestská pasáž do dvora S1",
+      "category": "Budovy S1–S4",
+      "ref_id": "cp77_103",
+      "dims_m": [
+        8.7,
+        12.7,
+        18.8
+      ],
+      "tris": 920,
+      "materials": [
+        "MAT_BrickOld",
+        "MAT_PlasterWarm",
+        "MAT_GlassUpperDark",
+        "MAT_BalticWood",
+        "MAT_RoofSlate"
+      ],
+      "label_px": [
+        1838.3,
+        435.2
+      ]
+    },
+    {
+      "code": "SM_09",
+      "name": "SM_09_Club_Bursztyn_Portal",
+      "title": "Portál Klubu Bursztyn S1 (#8A3A32)",
+      "category": "Budovy S1–S4",
+      "ref_id": "gtav_099",
+      "dims_m": [
+        7.6,
+        5.43,
+        4.8
+      ],
+      "tris": 72,
+      "materials": [
+        "MAT_BrickDark",
+        "MAT_OldTownRed",
+        "MAT_BalticWood",
+        "MAT_AgedBrass",
+        "MAT_SconceShade2700K"
+      ],
+      "label_px": [
+        161.7,
+        559.1
+      ]
+    },
+    {
+      "code": "SM_10",
+      "name": "SM_10_Door24_Leaf",
+      "title": "Dverné krídlo č. 24 (2,1×0,9 m, 90° pivot)",
+      "category": "Interiér č. 24",
+      "ref_id": "gtav_002",
+      "dims_m": [
+        0.9,
+        0.14,
+        2.1
+      ],
+      "tris": 60,
+      "materials": [
+        "MAT_BalticWood",
+        "MAT_OldTownRed",
+        "MAT_AgedBrass"
+      ],
+      "label_px": [
+        401.2,
+        559.1
+      ]
+    },
+    {
+      "code": "SM_11",
+      "name": "SM_11_SM37_Sconce",
+      "title": "Nástenné svietidlo SM_37_Sconce",
+      "category": "Interiér č. 24",
+      "ref_id": "cp77_007",
+      "dims_m": [
+        0.17,
+        0.23,
+        0.31
+      ],
+      "tris": 200,
+      "materials": [
+        "MAT_CastIronDark",
+        "MAT_AgedBrass",
+        "MAT_SconceShade2700K"
+      ],
+      "label_px": [
+        640.7,
+        559.1
+      ]
+    },
+    {
+      "code": "SM_12",
+      "name": "SM_12_Window24_Frame",
+      "title": "Dvojkrídlové okno s rámom č. 24",
+      "category": "Interiér č. 24",
+      "ref_id": "cp77_105",
+      "dims_m": [
+        1.54,
+        0.14,
+        2.01
+      ],
+      "tris": 108,
+      "materials": [
+        "MAT_GlassClear",
+        "MAT_PlasterWarm",
+        "MAT_BalticWood"
+      ],
+      "label_px": [
+        880.2,
+        559.1
+      ]
+    },
+    {
+      "code": "SM_13",
+      "name": "SM_13_Room24_Table",
+      "title": "Jedálenský stôl izby č. 24",
+      "category": "Interiér č. 24",
+      "ref_id": "cp77_007",
+      "dims_m": [
+        1.35,
+        0.8,
+        0.76
+      ],
+      "tris": 72,
+      "materials": [
+        "MAT_BalticWood"
+      ],
+      "label_px": [
+        1119.8,
+        559.1
+      ]
+    },
+    {
+      "code": "SM_14",
+      "name": "SM_14_Room24_Chair",
+      "title": "Drevená stolička izby č. 24",
+      "category": "Interiér č. 24",
+      "ref_id": "cp77_007",
+      "dims_m": [
+        0.45,
+        0.44,
+        0.88
+      ],
+      "tris": 96,
+      "materials": [
+        "MAT_BalticWood"
+      ],
+      "label_px": [
+        1359.3,
+        559.1
+      ]
+    },
+    {
+      "code": "SM_15",
+      "name": "SM_15_Room24_Kitchenette",
+      "title": "Kuchynská linka s drezom",
+      "category": "Interiér č. 24",
+      "ref_id": "cp77_107",
+      "dims_m": [
+        1.7,
+        0.64,
+        1.14
+      ],
+      "tris": 108,
+      "materials": [
+        "MAT_PlasterGreen",
+        "MAT_BalticWood",
+        "MAT_PortSteel"
+      ],
+      "label_px": [
+        1598.8,
+        559.1
+      ]
+    },
+    {
+      "code": "SM_16",
+      "name": "SM_16_CastIron_Radiator",
+      "title": "Liatinový rebrový radiátor",
+      "category": "Interiér č. 24",
+      "ref_id": "cp77_105",
+      "dims_m": [
+        1.02,
+        0.15,
+        0.62
+      ],
+      "tris": 192,
+      "materials": [
+        "MAT_PlasterWarm",
+        "MAT_CastIronDark"
+      ],
+      "label_px": [
+        1838.3,
+        559.1
+      ]
+    },
+    {
+      "code": "SM_17",
+      "name": "SM_17_Artery_24m_Segment",
+      "title": "Segment 24 m tepny + električka",
+      "category": "Ulica & Mobiliár",
+      "ref_id": "gtav_081",
+      "dims_m": [
+        24.0,
+        16.0,
+        0.34
+      ],
+      "tris": 216,
+      "materials": [
+        "MAT_AsphaltWet",
+        "MAT_SidewalkPavers",
+        "MAT_GraniteCurb",
+        "MAT_TramRailPolished",
+        "MAT_RoadMarking"
+      ],
+      "label_px": [
+        161.7,
+        683.0
+      ]
+    },
+    {
+      "code": "SM_18",
+      "name": "SM_18_SideStreet_12m_Zebra",
+      "title": "Bočná 12 m ulica + 4 m priechod",
+      "category": "Ulica & Mobiliár",
+      "ref_id": "gtavi_032",
+      "dims_m": [
+        12.0,
+        14.0,
+        0.34
+      ],
+      "tris": 168,
+      "materials": [
+        "MAT_AsphaltWet",
+        "MAT_SidewalkPavers",
+        "MAT_GraniteCurb",
+        "MAT_RoadMarking"
+      ],
+      "label_px": [
+        401.2,
+        683.0
+      ]
+    },
+    {
+      "code": "SM_19",
+      "name": "SM_19_Sodium_StreetLamp",
+      "title": "Sodíková pouličná lampa (#D48942)",
+      "category": "Ulica & Mobiliár",
+      "ref_id": "gtav_099",
+      "dims_m": [
+        2.35,
+        0.32,
+        8.31
+      ],
+      "tris": 148,
+      "materials": [
+        "MAT_CastIronDark",
+        "MAT_PortSteel",
+        "MAT_SodiumOptic"
+      ],
+      "label_px": [
+        640.7,
+        683.0
+      ]
+    },
+    {
+      "code": "SM_20",
+      "name": "SM_20_Tram_Catenary_Pole",
+      "title": "Trolejový stĺp električky (7,6 m)",
+      "category": "Ulica & Mobiliár",
+      "ref_id": "gtav_081",
+      "dims_m": [
+        4.4,
+        0.26,
+        7.6
+      ],
+      "tris": 96,
+      "materials": [
+        "MAT_PortSteel",
+        "MAT_PlasterWarm"
+      ],
+      "label_px": [
+        880.2,
+        683.0
+      ]
+    },
+    {
+      "code": "SM_21",
+      "name": "SM_21_Tram_Stop_Shelter",
+      "title": "Zastávka MHD s prístreškom",
+      "category": "Ulica & Mobiliár",
+      "ref_id": "gtav_080",
+      "dims_m": [
+        4.3,
+        1.65,
+        2.57
+      ],
+      "tris": 96,
+      "materials": [
+        "MAT_PortSteel",
+        "MAT_RoofSlate",
+        "MAT_GlassClear",
+        "MAT_BalticWood",
+        "MAT_WindowWarmLit"
+      ],
+      "label_px": [
+        1119.8,
+        683.0
+      ]
+    },
+    {
+      "code": "SM_22",
+      "name": "SM_22_Street_Bench",
+      "title": "Pouličná lavička (liatina/drevo)",
+      "category": "Ulica & Mobiliár",
+      "ref_id": "gtav_004",
+      "dims_m": [
+        1.84,
+        0.56,
+        0.85
+      ],
+      "tris": 108,
+      "materials": [
+        "MAT_CastIronDark",
+        "MAT_BalticWood"
+      ],
+      "label_px": [
+        1359.3,
+        683.0
+      ]
+    },
+    {
+      "code": "SM_23",
+      "name": "SM_23_Trash_Bin",
+      "title": "Odpadkový kôš so strieškou",
+      "category": "Ulica & Mobiliár",
+      "ref_id": "gtav_002",
+      "dims_m": [
+        0.47,
+        0.5,
+        0.96
+      ],
+      "tris": 140,
+      "materials": [
+        "MAT_CastIronDark",
+        "MAT_PortSteel"
+      ],
+      "label_px": [
+        1598.8,
+        683.0
+      ]
+    },
+    {
+      "code": "SM_24",
+      "name": "SM_24_Pedestrian_Railing",
+      "title": "Uličné zábradlie (#6F94AD, 2 m)",
+      "category": "Ulica & Mobiliár",
+      "ref_id": "gtavi_084",
+      "dims_m": [
+        2.0,
+        0.06,
+        1.04
+      ],
+      "tris": 132,
+      "materials": [
+        "MAT_PortSteel"
+      ],
+      "label_px": [
+        1838.3,
+        683.0
+      ]
+    },
+    {
+      "code": "SM_25",
+      "name": "SM_25_Cast_Bollard",
+      "title": "Chodníkový liatinový stĺpik",
+      "category": "Ulica & Mobiliár",
+      "ref_id": "gtav_081",
+      "dims_m": [
+        0.21,
+        0.22,
+        0.91
+      ],
+      "tris": 168,
+      "materials": [
+        "MAT_CastIronDark",
+        "MAT_AgedBrass"
+      ],
+      "label_px": [
+        161.7,
+        806.8
+      ]
+    },
+    {
+      "code": "SM_26",
+      "name": "SM_26_Tree_Grate_Planter",
+      "title": "Chodníková stromová mriežka",
+      "category": "Ulica & Mobiliár",
+      "ref_id": "gtav_081",
+      "dims_m": [
+        1.4,
+        1.4,
+        0.18
+      ],
+      "tris": 96,
+      "materials": [
+        "MAT_GraniteCurb",
+        "MAT_CastIronDark"
+      ],
+      "label_px": [
+        401.2,
+        806.8
+      ]
+    },
+    {
+      "code": "SM_27",
+      "name": "SM_27_Utility_Junction_Box",
+      "title": "Pouličná rozvodná skriňa",
+      "category": "Ulica & Mobiliár",
+      "ref_id": "cp77_067",
+      "dims_m": [
+        0.9,
+        0.46,
+        1.41
+      ],
+      "tris": 60,
+      "materials": [
+        "MAT_GraniteCurb",
+        "MAT_PortSteel",
+        "MAT_CastIronDark"
+      ],
+      "label_px": [
+        640.7,
+        806.8
+      ]
+    },
+    {
+      "code": "SM_28",
+      "name": "SM_28_Traffic_Sign_Post",
+      "title": "Dopravná značka Priechod/Tepna",
+      "category": "Ulica & Mobiliár",
+      "ref_id": "gtav_081",
+      "dims_m": [
+        0.59,
+        0.08,
+        2.85
+      ],
+      "tris": 72,
+      "materials": [
+        "MAT_PortSteel",
+        "MAT_EnamelBlue24",
+        "MAT_PoliceSilver",
+        "MAT_SodiumOptic"
+      ],
+      "label_px": [
+        880.2,
+        806.8
+      ]
+    },
+    {
+      "code": "SM_29",
+      "name": "SM_29_Waste_Container",
+      "title": "Kontajner na odpad 1 100 L",
+      "category": "Ulica & Mobiliár",
+      "ref_id": "gtav_079",
+      "dims_m": [
+        1.26,
+        0.84,
+        1.42
+      ],
+      "tris": 200,
+      "materials": [
+        "MAT_PortSteel",
+        "MAT_CastIronDark",
+        "MAT_TireRubber"
+      ],
+      "label_px": [
+        1119.8,
+        806.8
+      ]
+    },
+    {
+      "code": "SM_30",
+      "name": "SM_30_Police_SUV_P47",
+      "title": "Policajné SUV P-47 (r=348 mm, dvere)",
+      "category": "Vozidlá & Prístav",
+      "ref_id": "gtav_093",
+      "dims_m": [
+        2.63,
+        4.95,
+        1.88
+      ],
+      "tris": 928,
+      "materials": [
+        "MAT_TireRubber",
+        "MAT_AlloyWheel",
+        "MAT_CastIronDark",
+        "MAT_PoliceNavy",
+        "MAT_PoliceSilver",
+        "MAT_GlassUpperDark",
+        "MAT_GlassClear",
+        "MAT_SirenBlue",
+        "MAT_SirenRed",
+        "MAT_HeadlightLED",
+        "MAT_TaillightRed"
+      ],
+      "label_px": [
+        1359.3,
+        806.8
+      ]
+    },
+    {
+      "code": "SM_31",
+      "name": "SM_31_Civil_Sedan",
+      "title": "Civilný sedan S1",
+      "category": "Vozidlá & Prístav",
+      "ref_id": "gtav_081",
+      "dims_m": [
+        1.79,
+        4.56,
+        1.36
+      ],
+      "tris": 596,
+      "materials": [
+        "MAT_TireRubber",
+        "MAT_AlloyWheel",
+        "MAT_CivilSedanOlive",
+        "MAT_GlassUpperDark",
+        "MAT_HeadlightLED",
+        "MAT_TaillightRed"
+      ],
+      "label_px": [
+        1598.8,
+        806.8
+      ]
+    },
+    {
+      "code": "SM_32",
+      "name": "SM_32_Port_Boat_Kuter04",
+      "title": "Prístavný čln Kuter-04 (1,38 m profil)",
+      "category": "Vozidlá & Prístav",
+      "ref_id": "cp77_038",
+      "dims_m": [
+        2.5,
+        6.72,
+        1.36
+      ],
+      "tris": 324,
+      "materials": [
+        "MAT_PortSteel",
+        "MAT_OldTownRed",
+        "MAT_PlasterWarm",
+        "MAT_GlassClear",
+        "MAT_TireRubber"
+      ],
+      "label_px": [
+        1838.3,
+        806.8
+      ]
+    },
+    {
+      "code": "SM_33",
+      "name": "SM_33_Port_Crane_S2",
+      "title": "Portálový žeriav S2 Prístav (21,5 m)",
+      "category": "Vozidlá & Prístav",
+      "ref_id": "cp77_038",
+      "dims_m": [
+        7.87,
+        12.26,
+        22.04
+      ],
+      "tris": 96,
+      "materials": [
+        "MAT_PortSteel",
+        "MAT_CastIronDark",
+        "MAT_GlassClear"
+      ],
+      "label_px": [
+        161.7,
+        930.7
+      ]
+    },
+    {
+      "code": "SM_34",
+      "name": "SM_34_Concrete_Pier_18m",
+      "title": "Betónové prístavné mólo 18 m",
+      "category": "Vozidlá & Prístav",
+      "ref_id": "cp77_038",
+      "dims_m": [
+        18.0,
+        5.39,
+        2.14
+      ],
+      "tris": 424,
+      "materials": [
+        "MAT_GraniteCurb",
+        "MAT_SidewalkPavers",
+        "MAT_CastIronDark",
+        "MAT_BalticWood"
+      ],
+      "label_px": [
+        401.2,
+        930.7
+      ]
+    },
+    {
+      "code": "SM_35",
+      "name": "SM_35_Baltic_Pine_Hero",
+      "title": "Baltská borovica (alpha-cutout)",
+      "category": "Vegetácia S3",
+      "ref_id": "gtavi_030",
+      "dims_m": [
+        3.98,
+        3.94,
+        8.63
+      ],
+      "tris": 748,
+      "materials": [
+        "MAT_PineBark",
+        "MAT_PineNeedles"
+      ],
+      "label_px": [
+        640.7,
+        930.7
+      ]
+    },
+    {
+      "code": "SM_36",
+      "name": "SM_36_Coastal_Shrub_Boulder",
+      "title": "Pobrežný krík a balvan S3",
+      "category": "Vegetácia S3",
+      "ref_id": "gtavi_030",
+      "dims_m": [
+        1.5,
+        1.36,
+        0.69
+      ],
+      "tris": 50,
+      "materials": [
+        "MAT_GraniteCurb",
+        "MAT_PineNeedles"
+      ],
+      "label_px": [
+        880.2,
+        930.7
+      ]
+    },
+    {
+      "code": "SM_37",
+      "name": "SM_37_Human_Scale_175cm",
+      "title": "Kontrolný dospelý chodec (1,75 m)",
+      "category": "Mierka & Postavy",
+      "ref_id": "gtav_002",
+      "dims_m": [
+        0.62,
+        0.3,
+        1.75
+      ],
+      "tris": 376,
+      "materials": [
+        "MAT_TireRubber",
+        "MAT_CastIronDark",
+        "MAT_HumanCoat",
+        "MAT_HumanSkin"
+      ],
+      "label_px": [
+        1119.8,
+        930.7
+      ]
+    },
+    {
+      "code": "SM_38",
+      "name": "SM_38_Police_Officer_178cm",
+      "title": "Policajt hliadky Błiańsk (1,78 m)",
+      "category": "Mierka & Postavy",
+      "ref_id": "gtav_093",
+      "dims_m": [
+        0.62,
+        0.3,
+        1.81
+      ],
+      "tris": 440,
+      "materials": [
+        "MAT_TireRubber",
+        "MAT_CastIronDark",
+        "MAT_PoliceUniform",
+        "MAT_HumanSkin",
+        "MAT_PoliceNavy",
+        "MAT_PoliceSilver"
+      ],
+      "label_px": [
+        1359.3,
+        930.7
+      ]
+    }
+  ]
+}
