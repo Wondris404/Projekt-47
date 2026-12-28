@@ -329,7 +329,7 @@ func rows():
   "save","load":return ["01","02","03"]
   "phone":return ["Správy","Kontakty","Služby","Vozidlo","Mapa"]
   "shop":return ["Káva    2,50 €","Voda    1,20 €"]
-  "wheel":return ["Prázdne ruky","Skener"]+bag
+  "wheel":return ["Prázdne ruky","Skener"]+game.kit.groups+bag
   "out":return ["Zotaviť sa pri dome č. 24"]
   "other":return [str(bag) if bag.size() else "Prázdny slot",eur(balance),"Dom č. 24  /  Preskúmaj izbu",T.ZONES[0],"%.1f km   /   %d min"%[game.travel/1000.,age/60]][tab-1 if tab in range(1,6) else 0].split("|") if tab!=4 else T.ZONES
   "credits":return ["Projekt-47   /   Błiańsk","Giovanni   ·   Astra   ·   Kim","Späť"]
@@ -378,7 +378,11 @@ func accept():
    elif mode=="load":restore(sel)
    elif confirm=="replace" or readslot(sel).is_empty():store_slot(sel)
    else:confirm="replace"
-  "wheel":equipped=rows()[sel];scan=sel==1;change("street");notify(equipped)
+  "wheel":
+   equipped=game.kit.option(sel-2) if sel in range(2,10) else rows()[sel]
+   scan=sel==1
+   change("street")
+   notify(equipped)
   "phone":
    if sel==4:pause_tab(0)
    elif sel==2:change("shop")
@@ -393,7 +397,15 @@ func accept():
    reset_vehicle();health=1.;immunity=2.;game.reset(64);change("street")
   "credits":back()
  queue_redraw()
+func cycle_kit(direction):
+ var group=sel-2
+ game.kit.variants[group]=wrapi(game.kit.variants[group]+direction,0,10)
+ tone(390)
+ queue_redraw()
 func handle(e):
+ if mode=="wheel" and sel in range(2,10) and e is InputEventMouseButton and e.pressed and e.button_index in [4,5]:
+  cycle_kit(1 if e.button_index==5 else -1)
+  return true
  if e is InputEventMouseButton and e.pressed and mode!="street":
   if confirm!="":return true
   var p=get_local_mouse_position()/factor()
@@ -443,6 +455,9 @@ func handle(e):
   elif riding and k==KEY_J:beacon.visible=not beacon.visible
   elif riding:return true
   else:return false
+  return true
+ if mode=="wheel" and sel in range(2,10) and k in [KEY_Q,KEY_E]:
+  cycle_kit(1 if k==KEY_E else -1)
   return true
  if k==KEY_ESCAPE:back()
  elif k==KEY_ENTER:accept()
@@ -616,8 +631,12 @@ func _draw():
      poly.append(v/2+Vector2.from_angle(angle)*rad)
    draw_colored_polygon(poly,bg)
    draw_polyline(poly,accent if i==sel else steel,2)
-   label(v/2+Vector2.from_angle(a)*150-Vector2(7,-6),"%02d"%(i+1))
-  strip(v.x/2-83,v.y/2-16,list[sel])
+   game.kit.draw_icon(self,i,v/2+Vector2.from_angle(a)*150,accent if sel==i else ink)
+  if sel in range(2,10):
+   strip(v.x/2-89,v.y/2-37,list[sel].to_upper()+"   %02d / 10"%(game.kit.variants[sel-2]+1))
+   strip(v.x/2-89,v.y/2+3,game.kit.option(sel-2))
+   strip(v.x/2-172,v.y/2+211,"Q / E   Model      ·      Enter   Vybaviť      ·      Esc   Späť")
+  else:strip(v.x/2-83,v.y/2-16,list[sel])
  elif mode!="street":
   var x=edge+38
   var y=136

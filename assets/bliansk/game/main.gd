@@ -31,6 +31,7 @@ func _ready():
  inside.reverse()
  route.append_array(inside)
  route.append_array([Vector2(-1250,-3122),Vector2(-1250,-168.04),Vector2(6350,-5.60),Vector2(6350,3090)])
+ park_fleet()
  var world=model("Route")
  add_child(world)
  var extra=model("Extra")
@@ -153,6 +154,8 @@ func _ready():
  rig38=avatar.find_children("*","Skeleton3D",true,false)[0]
  add_child(model("Compass"))
  setup40()
+ street46()
+ stroll46(0.)
  var fixture=model("Sconce")
  add_child(fixture)
  var lamp=OmniLight3D.new()
@@ -339,7 +342,10 @@ func reset(i):
 func _physics_process(dt):
  if patrol:traffic(dt)
  if active:walk40(dt)
- if hud and hud.riding:return
+ if active:stroll46(dt)
+ if hud and hud.riding:
+  kit.update(self,dt,false)
+  return
  if not active:return
  open36(pos,dt)
  var axis=Input.get_vector("left43","right43","up43","down43") if hud else Vector2.ZERO
@@ -370,7 +376,10 @@ func _physics_process(dt):
    if not step(here+Vector2(offset.x,0)):step(here+Vector2(0,offset.y))
  if hud:hud.on_foot(dt,Vector2(pos.x-prev.x,pos.z-prev.z).length())
  if pos!=prev:facing=lerp_angle(facing,atan2(prev.x-pos.x,prev.z-pos.z),.22)
+ step_blend=move_toward(step_blend,float(pos!=prev),dt*5.5)
+ breath+=dt*2.7
  pose(pos!=prev)
+ if hud:kit.update(self,dt,pos!=prev)
 
 var sky_env:Environment
 var solar:DirectionalLight3D
@@ -705,14 +714,37 @@ func aim41(rig,bone,child,goal):
 
 
 var hud
+var kit=preload("res://ui/loadout.gd").new()
+var step_blend=0.
+var breath=0.
 var sensitivity=1.
 var door_requested=false
 var detail=1.
+func park_fleet():
+ var fleet=model("Flotila")
+ add_child(fleet)
+ var i=0
+ for car in fleet.find_children("*","MeshInstance3D",true,false):
+  var bounds=car.get_aabb()
+  var side=1 if i%2==0 else -1
+  car.rotation=Vector3(0,0 if side==1 else PI,0)
+  car.position=Vector3(-1250+side*4.85,4.26-bounds.position.y,-3122+[-16,-18,32,-28,48,-46][i])
+  car.visibility_range_end=240.
+  var solid=StaticBody3D.new()
+  var shape46=CollisionShape3D.new()
+  shape46.shape=BoxShape3D.new()
+  shape46.shape.size=bounds.size
+  shape46.position=bounds.get_center()
+  solid.add_child(shape46)
+  car.add_child(solid)
+  i+=1
+ print("Parked ",i)
 func launch():
  reset(64)
  var layer=CanvasLayer.new()
  add_child(layer)
  hud=preload("res://ui/interface.gd").new()
+ kit.setup(self)
  hud.game=self
  layer.add_child(hud)
  hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -723,7 +755,8 @@ func relaxed_arms44(walking):
   var shoulder=rig38.find_bone("upperarm"+side)
   var elbow=rig38.find_bone("lowerarm"+side)
   var wrist=rig38.find_bone("hand"+side)
-  var swing=sin(TAU*travel/SIZE)*.32 if walking else 0.
+  var swing=sin(TAU*travel/SIZE)*.32*step_blend+.018*sin(breath)*(1.-step_blend)
+  if hud and kit.current>=0 and side=="_r":swing*=.23
   var sign_side=1. if side=="_l" else -1.
   direct44(shoulder,elbow,rig38.get_bone_global_pose(shoulder).origin+local*Vector3(-.14+sign_side*swing,-1.,-.16*sign_side))
   direct44(elbow,wrist,rig38.get_bone_global_pose(elbow).origin+local*Vector3(.23+sign_side*swing,-1.,-.04*sign_side))
@@ -737,3 +770,51 @@ func direct44(bone,child,goal):
  var parent=rig38.get_bone_global_pose(rig38.get_bone_parent(bone)).basis.orthonormalized().get_rotation_quaternion()
  var turn=Quaternion(current.normalized(),(goal-here).normalized())
  rig38.set_bone_pose_rotation(bone,(parent.inverse()*turn*parent*rig38.get_bone_pose_rotation(bone)).normalized())
+
+var pedestrians=[]
+func street46():
+ var front=model("Shopfronts")
+ add_child(front)
+ for obj in front.find_children("*","MeshInstance3D",true,false):
+  obj.visibility_range_end=160.
+ var palette=["#386660","#963f37","#59718b","#ac8449","#4e4346","#395443"]
+ for i in palette.size():
+  var actor=officer40.duplicate()
+  add_child(actor)
+  for part in actor.find_children("*","MeshInstance3D",true,false):
+   if "hat" in part.name.to_lower():part.hide()
+   for k in part.mesh.get_surface_count():
+    var material=part.mesh.surface_get_material(k)
+    if material and "suit" in material.resource_name:
+     var cloth=material.duplicate()
+     cloth.albedo_texture=null
+     cloth.albedo_color=Color(palette[i])
+     cloth.roughness=.91
+     part.set_surface_override_material(k,cloth)
+  var anim=actor.find_children("*","AnimationPlayer",true,false)[0]
+  anim.play("Stride29")
+  anim.pause()
+  var scale46=SIZE*(.94+.017*i)
+  var anchor=Vector3(-1244.46 if i%2==0 else -1256.42,4.28,-3122+[-38,-34,18,8,43,33][i])
+  pedestrians.append([actor,anim,anchor,scale46,float(i)*3.1])
+func stroll46(dt):
+ for row in pedestrians:
+  var actor=row[0]
+  var anchor=row[2]
+  var scale46=row[3]
+  actor.visible=pos.distance_squared_to(anchor)<4900
+  if not actor.visible:continue
+  var t=fposmod(row[4]+dt,24.)
+  var leg=fmod(t,12.)
+  var dist=minf(leg/11.,1.)*14.
+  var p=anchor+Vector3.BACK*(dist-7. if t<12. else 7.-dist)*scale46
+  if p.distance_to(pos)<.86 and p.distance_to(pos)<actor.global_position.distance_to(pos):continue
+  row[4]=t
+  var f=300.+fmod(dist,1.)*24.
+  var a=trace[int(f)]
+  var b=trace[int(f)+1]
+  var origin=Vector3(lerpf(a[0],b[0],f-floor(f)),.002,lerpf(a[2],b[2],f-floor(f)))
+  row[1].seek((f+1.)/30.,true)
+  var turn=PI*(-.5+smoothstep(11.,12.,leg)+(1 if t>=12. else 0))
+  var basis=Basis(Vector3.UP,turn).scaled(Vector3.ONE*scale46)
+  actor.transform=Transform3D(basis,p-basis*origin)
