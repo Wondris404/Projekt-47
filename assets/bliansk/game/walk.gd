@@ -13,6 +13,7 @@ func run():
  root.add_child(g)
  for tick in 8:await physics_frame
  u=g.hud
+ u.save_prefix="user://test45_%d_"%Time.get_ticks_usec()
  assert(u.mode=="home" and u.mouse_filter==Control.MOUSE_FILTER_IGNORE and u.focus_anchor.has_focus())
  press(KEY_DOWN);press(KEY_ENTER)
  assert(u.mode=="street")

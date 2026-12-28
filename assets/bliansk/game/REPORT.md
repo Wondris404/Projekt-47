@@ -1,0 +1,7 @@
+# Błiańsk 45 • Hlavná a SUV
+Godot 4.7. Východisko 44 vrátane úprav postáv, uvoľnenia rúk v postoji, obnovy pozície, odmeny za chôdzu a otočenia hliadky. Model hráča stále vychádza z rovnakej kostry ako policajt. Má zmenený materiál oblečenia a skrytú čiapku.
+
+- Po nástupe F prevezme WASD jazdu. Medzerník brzdí. Súčasťou testu sú cúvanie, uloženie počas zatáčania, načítanie, návrat na chodník a odmietnutie vystúpenia za jazdy i do steny. Pred testovacou stenou vzdialenou 6 m sa stred auta posunul 3,45 m. Ide o zjednodušený model s kontrolou voľného priestoru a štyroch bodov pod kolesami. Odpruženie, plynulý nástup a fyzika nárazu ostávajú otvorené.
+- verify.gd overil zdravie, prázdny slot, staršiu pozíciu, svetlá, zárobok chôdzou, nákup, kolíziu, návrat po vyradení a obrat chodca. manual.gd navyše kontroluje smer, rýchlosť, výdrž, stav a pátranie. Testy spúšťaj s oddeleným XDG_DATA_HOME, používajú vlastné sloty.
+- Test trasy prešiel štyrikrát po 74 815 vzoriek s návratom z bytu. Test menu a obchodu prešiel. V samostatnom webovom prototype prešli tri zastavenia a obnovenia animácie. Snímky z Godotu cez OpenGL majú 1280 × 720.
+- Extra.glb pochádza z etapy 44. Export a kontroly oboch kostier prešli. QA geometrie ešte hlási desať skupín možných prekrytí vlasov, oblečenia a tvárí. Godot po niektorých testoch hlási dve neuvoľnené inštancie. Všetkých šesť sektorov, úplné UI a obsah podľa DOKONCENIE.md zostávajú rozpracované.

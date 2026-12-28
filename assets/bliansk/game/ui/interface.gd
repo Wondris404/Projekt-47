@@ -47,6 +47,8 @@ var areas=[]
 var map_rect=Rect2()
 var last=[]
 var delta_text=""
+var paid_distance=0.
+var immunity=0.
 var health=1.
 var stamina=1.
 var status=1.
@@ -109,7 +111,7 @@ func receive(action,data):
   "vehicle":vehicle=data
   "heat":heat=data
   "health":
-   health=data
+   health=clampf(data,0.,1.)
    if health<=0:change("out")
   "status":status=data
   "stamina":stamina=data
@@ -209,23 +211,38 @@ func use():
   var l=game.get_node("Sconce37")
   l.visible=not l.visible
   notify("Svetlo • "+("zapnuté" if l.visible else "vypnuté"))
-func slot(i):return "user://koridor43_%d.cfg"%i
+var save_prefix="user://koridor43_"
+func slot(i):return save_prefix+str(i)+".cfg"
 func readslot(i):
  var f=ConfigFile.new()
  if f.load(slot(i))!=OK:return {}
  return f.get_value("game","state",{})
 func store_slot(i):
- if riding:notify("Pred uložením vystúp z vozidla");return
+
  var f=ConfigFile.new()
- f.set_value("game","state",{"p":game.pos,"yaw":game.yaw,"idx":game.idx,"t":age,"night":game.dark,"rain":opt["Dážď"],"cash":balance,"bag":bag,"zone":zone(),"light":game.get_node("Sconce37").visible,"door":game.door_requested,"point":waypoint})
+ f.set_value("game","state",{"manual":drive.manual,"speed":drive.speed,"heading":game.patrol.rotation.y,"steering":drive.steering,"stamina":stamina,"status":status,"heat":heat,"equipped":equipped,"travel":game.travel,"health":health,"meters":paid_distance,"riding":riding,"parked":parked,"side":side,"elapsed":game.elapsed,"car":game.patrol.position,"stop":stop_time,"angle":door.rotation.y if door else 0.,"lamp":headlamp!=null and headlamp.visible,"beacon":beacon!=null and beacon.visible,"p":game.pos,"yaw":game.yaw,"idx":game.idx,"t":age,"night":game.dark,"rain":opt["Dážď"],"cash":balance,"bag":bag,"zone":zone(),"light":game.get_node("Sconce37").visible,"door":game.door_requested,"point":waypoint})
  if f.save(slot(i))!=OK:notify("Chyba zápisu");return
  if current_shot:current_shot.save_png(slot(i)+".png");thumbnails.erase(slot(i)+".png")
  confirm=""
  notify("Pozícia uložená")
 func restore(i):
- if riding:board()
  var d=readslot(i)
  if d.is_empty():notify("Prázdny slot");return
+ reset_vehicle()
+ drive.manual=d.get("manual",false)
+ drive.speed=d.get("speed",0.)
+ drive.steering=d.get("steering",0.)
+ game.patrol.rotation.y=d.get("heading",0.)
+ stamina=d.get("stamina",1.)
+ status=d.get("status",1.)
+ heat=d.get("heat",0)
+ equipped=d.get("equipped","Prázdne ruky")
+ game.travel=d.get("travel",0.)
+ health=clampf(d.get("health",1.),0.,1.)
+ paid_distance=d.get("meters",0.)
+ immunity=1.
+ game.elapsed=d.get("elapsed",0.)
+ game.patrol.position=d.get("car",Vector3(-1253,4.264,-3122))
  game.pos=d.p
  game.yaw=d.yaw
  game.facing=d.yaw
@@ -243,7 +260,51 @@ func restore(i):
  waypoint=d.point
  opt["Dážď"]=d.rain
  apply(false)
- change("street")
+ side=d.get("side",1)
+ parked=d.get("parked",false)
+ riding=d.get("riding",false)
+ stop_time=d.get("stop",0.)
+ door=game.patrol.find_child("DoorL" if side==1 else "DoorR",true,false)
+ door.rotation.y=d.get("angle",0.)
+ game.avatar.visible=not riding
+ car_step(0.)
+ headlamp.visible=d.get("lamp",false)
+ beacon.visible=d.get("beacon",false)
+ car_step(0.)
+ change("street" if health>0 else "out")
+
+func reset_vehicle():
+ drive.manual=false
+ drive.speed=0.
+ drive.steering=0.
+ game.patrol.rotation.y=0.
+ game.elapsed=0.
+ game.patrol.position=Vector3(-1253,4.264,-3122)
+ for w in game.wheels:w.rotation.y=0.
+ if door:door.rotation.y=0.
+ if beacon:beacon.visible=false
+ if headlamp:headlamp.visible=false
+ parked=false
+ riding=false
+ vehicle={}
+ stop_time=0.
+ game.avatar.visible=true
+ game.arm.spring_length=sqrt(12.8)
+ game.moving=false
+
+func on_foot(dt,meters):
+ immunity=maxf(0.,immunity-dt)
+ if not drive.manual and immunity<=0 and not parked and (not door or abs(door.rotation.y)<.01) and game.pos.distance_to(game.patrol.position)<1.9 and abs(cos(game.elapsed*.14))>.16:
+  immunity=2.
+  game_event.emit("health",health-.5)
+  if health<=0:return
+  notify("Zrážka so SUV   −50 %")
+ paid_distance+=meters
+ if paid_distance>=50.:
+  paid_distance-=50.
+  game_event.emit("money",250)
+  notify("Obchôdzka 50 m   +2,50 €")
+
 func settings():
  return [opt.keys().slice(0,12),["Hlasitosť","Stíšiť na pozadí","Hudba","Efekty","Dialógy","Rádio","Prostredie"],["Myš","Deadzone","Držať skener","Vľavo","Vpravo","Dopredu","Dozadu","Interakcia","Skener","Telefón","Vozidlo","Čln","Menu","Reset"],["Kontrast","Obmedziť pohyb","Okraj","HUD","Tvary","Titulky","Trasenie kamery"]][page]
 func adjust(dir):
@@ -269,7 +330,7 @@ func rows():
   "phone":return ["Správy","Kontakty","Služby","Vozidlo","Mapa"]
   "shop":return ["Káva    2,50 €","Voda    1,20 €"]
   "wheel":return ["Prázdne ruky","Skener"]+bag
-  "out":return ["Klinika S5   •   "+T.DEV,"Späť k domu č. 24"]
+  "out":return ["Zotaviť sa pri dome č. 24"]
   "other":return [str(bag) if bag.size() else "Prázdny slot",eur(balance),"Dom č. 24  /  Preskúmaj izbu",T.ZONES[0],"%.1f km   /   %d min"%[game.travel/1000.,age/60]][tab-1 if tab in range(1,6) else 0].split("|") if tab!=4 else T.ZONES
   "credits":return ["Projekt-47   /   Błiańsk","Giovanni   ·   Astra   ·   Kim","Späť"]
  return []
@@ -279,6 +340,7 @@ func pause_tab(i):
  page=0
  change(["map","other","other","other","other","other","save","load","settings","home"][tab])
 func back():
+ if mode=="out":return
  if confirm!="":confirm="";queue_redraw();return
  if mode in ["load","settings","credits"] and origin=="home":change("home")
  elif mode=="settings":pause_tab(0)
@@ -295,7 +357,10 @@ func accept():
      if age>0:change("street")
      else:restore(0)
     1:
-     if riding:board()
+     reset_vehicle()
+     paid_distance=0.;immunity=1.
+     stamina=1.;status=1.;heat=0;game.travel=0.;scan=false;equipped="Prázdne ruky"
+     game.get_node("Sconce37").visible=true
      age=0;balance=0;bag=[];health=1.;game.door_requested=false;game.reset(64);game.night(false);waypoint=Vector2.INF
      change("street");notify("S1 Centrum   /   Hlavná")
     2:change("load")
@@ -325,7 +390,7 @@ func accept():
     game_event.emit("money",-price)
     bag.append(["Káva","Voda"][sel])
   "out":
-   if sel==1:health=1.;game.reset(64);change("street")
+   reset_vehicle();health=1.;immunity=2.;game.reset(64);change("street")
   "credits":back()
  queue_redraw()
 func handle(e):
@@ -405,7 +470,7 @@ func label(p,s,n=15,c=ink):
 func strip(x,y,s,right=false,n=15):
  var w=ceil(font.get_string_size(s,HORIZONTAL_ALIGNMENT_LEFT,-1,n).x)+34
  if right:x-=w
- panel(x,y,w,32,bg)
+ panel(x,y,w,32,Color("#090f19") if game.dark else bg)
  draw_line(Vector2(x+7,y+9),Vector2(x+7,y+23),accent,2)
  label(Vector2(x+16,y+22),s,n)
 func map_scale():return map_rect.size.x/20000.*zoom
@@ -420,11 +485,12 @@ func chart(rect,mini):
  var ratio=2. if local else .2
  var px=Vector2(mid.x-10600,8622-mid.y) if local else Vector2(mid.x,16000-mid.y)
  var crop=rect.size*ratio/unit
- if angle==0:draw_texture_rect_region(street if local else atlas,rect,Rect2(px*ratio-crop/2,crop))
- elif abs(abs(angle)-PI)<.001:
-  draw_set_transform(center*2*factor(),PI,Vector2.ONE*factor())
-  draw_texture_rect_region(street if local else atlas,rect,Rect2(px*ratio-crop/2,crop))
-  draw_set_transform(Vector2.ZERO,0,Vector2.ONE*factor())
+ var texture=street if local else atlas
+ var corners=PackedVector2Array([rect.position,Vector2(rect.end.x,rect.position.y),rect.end,Vector2(rect.position.x,rect.end.y)])
+ var uv=PackedVector2Array()
+ for corner in corners:
+  uv.append((px*ratio+(corner-center).rotated(-angle)*ratio/unit)/texture.get_size())
+ draw_colored_polygon(corners,Color.WHITE,uv,texture)
  if not mini and layers[7]:draw_rect(rect,Color(steel,.13))
  for i in range(1,10):
   var x=rect.position.x+i*rect.size.x/10
@@ -487,6 +553,9 @@ func hud_draw():
  elif not riding and game.pos.distance_to(game.patrol.position)<4:strip(x,edge,"[F]   Nastúpiť" if parked else "[F]   Otvoriť SUV")
  elif scan:strip(x,edge,"OPTIKA   /   01")
  strip(right,edge,eur(balance),true,19)
+ if not riding:
+  strip(x,y-h-84,"Zdravie  %d %%"%roundi(100*health),false,17)
+  strip(x,y-h-50,"Obchôdzka  %d / 50 m   +2,50 €"%int(paid_distance),false,16)
  if delta_text!="":strip(right,edge+36,delta_text,true)
  if heat>0:strip(right,edge+72,"★ ".repeat(heat),true)
  if layers[6] and (not opt.HUD or waypoint!=Vector2.INF):
@@ -503,7 +572,7 @@ func hud_draw():
   strip(right,y-34,vehicle.get("name","SUV"),true)
  elif mode!="phone":strip(right,y-34,zone(),true)
  if game.pending37.size():
-  label(Vector2(x,y-h-27),zone()+"   /   T prepne trasu")
+  strip(x,y-h-118,zone()+"   /   T prepne trasu")
   draw_line(Vector2(x,y-h-17),Vector2(x+268.*game.loaded36.size()/max(1,game.loaded36.size()+game.pending37.size()),y-h-17),accent,2)
  if debug:
   strip(x,edge+46,"%d FPS   /   %.1f ms    ·    12 250   5 200   0    ·    %d / %d    ·    LOD %d%%"%[Engine.get_frames_per_second(),get_process_delta_time()*1000,game.loaded36.size(),game.terrain36.size(),opt.LOD])
@@ -557,7 +626,7 @@ func _draw():
    y=v.y*.36
    label(Vector2(x,y-78),"P R O J E K T    /    4 7",15,accent)
    label(Vector2(x,y-16),"Błiańsk",56)
-   strip(v.x-edge,v.y-edge-36,"KORIDOR    /    0.2.43",true)
+   strip(v.x-edge,v.y-edge-36,"KORIDOR    /    0.2.44",true)
   elif mode=="phone":
    x=v.x-edge-290;y=v.y-edge-220;w=290
    panel(x-12,y-62,w+24,296,bg,12,true)
@@ -602,6 +671,7 @@ func _draw():
   if confirm!="":strip(x,y+372,"Zmazať pozíciu?   Enter / Esc" if confirm=="delete" else "Prepísať pozíciu?   Enter / Esc")
  if timer>0:strip(edge,v.y-edge-198 if mode=="street" else 8,hint)
 
+var drive=preload("drive.gd").new()
 var riding=false
 var parked=false
 var side=1
@@ -611,17 +681,28 @@ var headlamp
 var stop_time=0.
 func board():
  if riding:
+  if drive.manual and abs(drive.speed)>.15:
+   notify("Pred vystúpením zabrzdi medzerníkom")
+   return
+  var safe=drive.exit_point(game,side)
+  if safe==Vector3.INF:
+   notify("Dvere sú blokované")
+   return
+  drive.speed=0.
   riding=false
   parked=true
   stop_time=0.
   vehicle={}
   game.avatar.visible=true
-  game.pos=game.patrol.position+Vector3(side*2.35,0,0)
+  game.pos=safe
   game.yaw=side*PI/2
   game.pose(false)
   notify("Hlavná   /   Pešo")
  elif not parked:
-  side=1 if game.pos.x>game.patrol.position.x else -1
+  side=1 if game.patrol.to_local(game.pos).x>0 else -1
+  if drive.exit_point(game,side)==Vector3.INF:
+   notify("Nedostatok miesta na otvorenie")
+   return
   door=game.patrol.find_child("DoorL" if side==1 else "DoorR",true,false)
   parked=true
   stop_time=0.
@@ -633,7 +714,7 @@ func board():
   game.moving=false
   game.yaw=PI
   scan=false
-  notify("Hliadka   /   automatická trasa   ·   F vystúpiť")
+  notify("WASD riadenie   ·   Medzera brzda   ·   F vystúpiť")
 func car_step(dt):
  if not is_instance_valid(door):return false
  if not beacon:
@@ -655,15 +736,24 @@ func car_step(dt):
   if game.pos.distance_to(game.patrol.position)>4.4 or stop_time>14:parked=false
  door.rotation.y=move_toward(door.rotation.y,-side*1.14 if parked else 0.,dt*2.6)
  if riding:
+  var input=Input.get_vector("left43","right43","up43","down43") if mode=="street" else Vector2.ZERO
+  var brake=Input.is_key_pressed(KEY_SPACE) or mode!="street"
+  if not drive.manual and mode=="street" and (input.length()>.05 or brake):
+   drive.manual=true
+   drive.speed=5.88*cos(game.elapsed*.14) if abs(door.rotation.y)<.01 else 0.
+  if drive.manual and abs(door.rotation.y)<.01 and dt>0:
+   drive.advance(game,minf(dt,.05),-input.y,input.x,brake)
   game.pos=game.patrol.position+Vector3(0,.54,0)
   game.root.position=game.pos
-  game.arm.rotation=Vector3(-.26,PI,0)
+  game.yaw=PI+game.patrol.rotation.y
+  game.arm.rotation=Vector3(-.26,game.yaw,0)
   game.arm.spring_length=6.2
   var speed=5.88*cos(game.elapsed*.14) if abs(door.rotation.y)<.01 else 0.
-  vehicle={"name":"Polícia    /    SUV    ·    automatická trasa","speed":roundi(abs(speed)*3.6),"gear":"D" if speed>=0 else "R","lights":"Svetlá "+("ON" if headlamp.visible else "OFF"),"siren":"Maják "+("ON" if beacon.visible else "OFF"),"door":"Otvorené" if abs(door.rotation.y)>.01 else "Zavreté"}
+  if drive.manual:speed=drive.speed
+  vehicle={"name":"Polícia   /   SUV   ·   "+("ručné riadenie" if drive.manual else "automatická trasa"),"speed":roundi(abs(speed)*3.6),"gear":"D" if speed>=0 else "R","lights":"Svetlá "+("ON" if headlamp.visible else "OFF"),"siren":"Maják "+("ON" if beacon.visible else "OFF"),"door":"Otvorené" if abs(door.rotation.y)>.01 else "Zavreté"}
   beacon.light_energy=4+3*sin(game.elapsed*12)
  else:game.arm.spring_length=sqrt(12.8)
- return parked or abs(door.rotation.y)>.01
+ return drive.manual or parked or abs(door.rotation.y)>.01
 
 func _input(event):
  if handle(event):get_viewport().set_input_as_handled()

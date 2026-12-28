@@ -987,6 +987,8 @@
 
       if (e.target.closest("#btn-rm")) {
         STATE.reducedMotion = !STATE.reducedMotion;
+        if (STATE.reducedMotion) cancelAnimationFrame(animationFrame);
+        else animationFrame = requestAnimationFrame(loop);
         updateThemeAttributes();
         renderSettingsPane();
         return;
@@ -1176,13 +1178,14 @@
     }
   }
 
+  let animationFrame = 0;
   function loop(t) {
     const wc = document.getElementById("world-canvas");
     if (wc && wc.style.display !== "none" && !STATE.useBlenderRenderBg) {
       BlianskViewport.renderWorld(wc, t);
     }
     if (!STATE.reducedMotion) {
-      requestAnimationFrame(loop);
+      animationFrame = requestAnimationFrame(loop);
     }
   }
 
@@ -1198,6 +1201,6 @@
       showDistrictToast("S1 STARÉ MESTO — UL. MORSKÁ 24", "November · 24 m tepna · Priehľad do izby č. 24");
       measureOpenCenter();
     }, 150);
-    requestAnimationFrame(loop);
+    animationFrame = requestAnimationFrame(loop);
   });
 })();

@@ -104,6 +104,24 @@ func _ready():
  add_child(root)
  avatar=model("Stride")
  root.add_child(avatar)
+ for obj in avatar.find_children("*","MeshInstance3D",true,false):
+  if "hat" in obj.name.to_lower():obj.visible=false
+  for i in obj.mesh.get_surface_count():
+   var mat=obj.mesh.surface_get_material(i)
+   if mat and "suit" in mat.resource_name:
+    var jacket=mat.duplicate()
+    jacket.albedo_texture=null
+    jacket.albedo_color=Color("#b94c23")
+    jacket.metallic=0.
+    jacket.roughness=.85
+    obj.set_surface_override_material(i,jacket)
+ var fill=OmniLight3D.new()
+ fill.name="PlayerFill"
+ root.add_child(fill)
+ fill.position=Vector3(0,2.1,0)
+ fill.omni_range=2.8
+ fill.light_energy=.78
+ fill.visible=dark
  animator=avatar.find_children("*","AnimationPlayer",true,false)[0]
  print(animator.get_animation_list())
  animator.play("Stride29")
@@ -249,7 +267,7 @@ func step(p):
  if blocks.size():
   if testing:print("collision ",hit.position," ",blocks[0].collider.get_parent().name)
   return false
- if walker40 and hit.position.distance_to(walker40.position)<.64:return false
+ if walker40 and hit.position.distance_to(walker40.position)<.64 and hit.position.distance_to(walker40.position)<=pos.distance_to(walker40.position):return false
  travel+=pos.distance_to(hit.position)
  pos=hit.position
  return true
@@ -284,6 +302,7 @@ func pose(walking):
  var rot=Basis(Vector3.UP,facing+PI/2).scaled(Vector3.ONE*SIZE)
  avatar.transform=Transform3D(rot,-(rot*Vector3(x,.002,row[2])))
  stair38()
+ relaxed_arms44(walking)
  if abs(pos.x+1232.144)<1.07 and pos.z> -3120.96 and pos.z< -3120.09 and abs(pos.y-6.371)<.01:
   correct39()
  arm.rotation=Vector3(-atan(.5),yaw+orbit,0)
@@ -349,6 +368,7 @@ func _physics_process(dt):
   var offset=axis.normalized().rotated(-yaw)*minf(.06,dt*1.25)
   if not step(here+offset):
    if not step(here+Vector2(offset.x,0)):step(here+Vector2(0,offset.y))
+ if hud:hud.on_foot(dt,Vector2(pos.x-prev.x,pos.z-prev.z).length())
  if pos!=prev:facing=lerp_angle(facing,atan2(prev.x-pos.x,prev.z-pos.z),.22)
  pose(pos!=prev)
 
@@ -401,6 +421,7 @@ func lighting(env,sun):
  night(false)
 func night(value):
  dark=value
+ if root.has_node("PlayerFill"):root.get_node("PlayerFill").visible=dark
  solar.light_energy=.018 if dark else .83
  var sk=sky_env.sky.sky_material
  sk.sky_energy_multiplier=.035 if dark else .65
@@ -598,6 +619,7 @@ func correct39():
 var walker40=Node3D.new()
 var officer40
 var clip40
+var waiting44=0.
 var clock40=0.
 func setup40():
  var posts=model("Posts")
@@ -617,7 +639,13 @@ func walk40(dt):
  var leg=fmod(t,8.)
  var u=minf(leg/7.2,1.)
  var next=Vector3(-1244,4.28,-3123.55-9*SIZE*(u if t<8 else 1-u))
- if next.distance_to(pos)<.71 and next.distance_to(pos)<walker40.position.distance_to(pos):return
+ if next.distance_to(pos)<.71 and next.distance_to(pos)<walker40.position.distance_to(pos):
+  waiting44+=dt
+  if waiting44>=2.:
+   clock40=fposmod(15.2-clock40,16.)
+   waiting44=0.
+  return
+ waiting44=0.
  clock40=t
  walker40.position=next
  var f=300+fmod(u*9,1.)*24
@@ -688,3 +716,24 @@ func launch():
  hud.game=self
  layer.add_child(hud)
  hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+func relaxed_arms44(walking):
+ var local=rig38.global_basis.inverse()*avatar.global_basis
+ for side in ["_l","_r"]:
+  var shoulder=rig38.find_bone("upperarm"+side)
+  var elbow=rig38.find_bone("lowerarm"+side)
+  var wrist=rig38.find_bone("hand"+side)
+  var swing=sin(TAU*travel/SIZE)*.32 if walking else 0.
+  var sign_side=1. if side=="_l" else -1.
+  direct44(shoulder,elbow,rig38.get_bone_global_pose(shoulder).origin+local*Vector3(-.14+sign_side*swing,-1.,-.16*sign_side))
+  direct44(elbow,wrist,rig38.get_bone_global_pose(elbow).origin+local*Vector3(.23+sign_side*swing,-1.,-.04*sign_side))
+  var knuckle=rig38.find_bone("middle_01"+side)
+  if knuckle>=0:
+   direct44(wrist,knuckle,rig38.get_bone_global_pose(wrist).origin+local*Vector3(.17+sign_side*swing,-1.,.04*sign_side))
+
+func direct44(bone,child,goal):
+ var here=rig38.get_bone_global_pose(bone).origin
+ var current=rig38.get_bone_global_pose(child).origin-here
+ var parent=rig38.get_bone_global_pose(rig38.get_bone_parent(bone)).basis.orthonormalized().get_rotation_quaternion()
+ var turn=Quaternion(current.normalized(),(goal-here).normalized())
+ rig38.set_bone_pose_rotation(bone,(parent.inverse()*turn*parent*rig38.get_bone_pose_rotation(bone)).normalized())
