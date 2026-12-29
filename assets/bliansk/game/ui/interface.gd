@@ -156,7 +156,25 @@ func apply(save=true):
   cfg.set_value("ui","keys",keys)
   if cfg.save(T.CFG)!=OK:notify("Chyba zápisu nastavení")
  queue_redraw()
+var quitting72=false
+func stop_audio72():
+ player.stop()
+ player.stream=null
+
+func _exit_tree():
+ if is_instance_valid(player):stop_audio72()
+
+func quit72():
+ if quitting72:return
+ quitting72=true
+ stop_audio72()
+ for tick in 3:await get_tree().process_frame
+ await get_tree().create_timer(.35,true,false,true).timeout
+ get_tree().quit()
+
 func tone(freq):
+ if quitting72:return
+ player.stop()
  var wav=AudioStreamWAV.new()
  wav.mix_rate=16000
  var samples=PackedByteArray()
@@ -186,8 +204,10 @@ func change(next):
  queue_redraw()
 func _notification(what):
  if what in [NOTIFICATION_APPLICATION_FOCUS_OUT,NOTIFICATION_APPLICATION_FOCUS_IN] and opt["Stíšiť na pozadí"]:AudioServer.set_bus_mute(0,what==NOTIFICATION_APPLICATION_FOCUS_OUT)
+func in_house():return game.pos.x> -1241.8 and game.pos.x< -1227 and abs(game.pos.z+3122)<10
 func _process(dt):
  if not game:return
+ rain.visible=opt["Dážď"]==1 and not in_house()
  if game.active:age+=dt
  if timer>0:
   timer-=dt
@@ -243,22 +263,22 @@ func restore(i):
  immunity=1.
  game.elapsed=d.get("elapsed",0.)
  game.patrol.position=d.get("car",Vector3(-1253,4.264,-3122))
- game.pos=d.p
- game.yaw=d.yaw
- game.facing=d.yaw
- game.idx=d.idx
+ game.pos=d.get("p",game.pos)
+ game.yaw=d.get("yaw",game.yaw)
+ game.facing=d.get("yaw",game.yaw)
+ game.idx=d.get("idx",game.idx)
  game.moving=false
- game.stream36(d.p)
+ game.stream36(d.get("p",game.pos))
  game.pose(false)
- game.night(d.night)
- game.door_requested=d.door
+ game.night(d.get("night",false))
+ game.door_requested=d.get("door",false)
  game.open36(game.pos,1.)
- game.get_node("Sconce37").visible=d.light
- age=d.t
- balance=d.cash
- bag=d.bag
- waypoint=d.point
- opt["Dážď"]=d.rain
+ game.get_node("Sconce37").visible=d.get("light",false)
+ age=d.get("t",0.)
+ balance=d.get("cash",0)
+ bag=d.get("bag",[])
+ waypoint=d.get("point",Vector2.INF)
+ opt["Dážď"]=d.get("rain",0)
  apply(false)
  side=d.get("side",1)
  parked=d.get("parked",false)
@@ -366,7 +386,7 @@ func accept():
     2:change("load")
     3:page=0;change("settings")
     4:change("credits")
-    5:get_tree().quit()
+    5:quit72()
     6:opt["Štýl UI"]=1-opt["Štýl UI"];apply()
   "settings":adjust(1)
   "map":layers[sel]=not layers[sel]
@@ -399,7 +419,7 @@ func accept():
  queue_redraw()
 func cycle_kit(direction):
  var group=sel-2
- game.kit.variants[group]=wrapi(game.kit.variants[group]+direction,0,10)
+ game.kit.variants[group]=wrapi(game.kit.variants[group]+direction,0,game.kit.choices[group].size())
  tone(390)
  queue_redraw()
 func handle(e):
@@ -549,7 +569,7 @@ func hud_draw():
  var x=edge
  var y=v.y-edge
  var right=v.x-edge
- var inside=game.pos.x> -1241.8 and game.pos.x< -1227 and abs(game.pos.z+3122)<10
+ var inside=in_house()
  var h=38 if inside else 143
  chart(Rect2(x,y-h-10,268,h),true)
  for i in 3:
@@ -633,7 +653,7 @@ func _draw():
    draw_polyline(poly,accent if i==sel else steel,2)
    game.kit.draw_icon(self,i,v/2+Vector2.from_angle(a)*150,accent if sel==i else ink)
   if sel in range(2,10):
-   strip(v.x/2-89,v.y/2-37,list[sel].to_upper()+"   %02d / 10"%(game.kit.variants[sel-2]+1))
+   strip(v.x/2-89,v.y/2-37,list[sel].to_upper()+"   %02d / %02d"%[game.kit.variants[sel-2]+1,game.kit.choices[sel-2].size()])
    strip(v.x/2-89,v.y/2+3,game.kit.option(sel-2))
    strip(v.x/2-172,v.y/2+211,"Q / E   Model      ·      Enter   Vybaviť      ·      Esc   Späť")
   else:strip(v.x/2-83,v.y/2-16,list[sel])
@@ -681,14 +701,16 @@ func _draw():
    if mode=="settings":label(Vector2(x+350,py+25),setting_value(txt,i),15)
    if mode in ["save","load"]:
     var d=readslot(i)
-    label(Vector2(x+66,py+27),"Prázdny slot" if d.is_empty() else d.zone)
+    label(Vector2(x+66,py+27),"Prázdny slot" if d.is_empty() else d.get("zone","Staršia pozícia"))
     if d.size():
-     label(Vector2(x+66,py+62),("Dážď" if d.rain else ("Noc" if d.night else "Deň"))+"   /   %d min"%(d.t/60))
+     label(Vector2(x+66,py+62),("Dážď" if d.get("rain",0) else ("Noc" if d.get("night",false) else "Deň"))+"   /   %d min"%(d.get("t",0.)/60))
      if FileAccess.file_exists(slot(i)+".png"):draw_texture_rect(thumb(slot(i)+".png"),Rect2(x+w-188,py+5,180,101),false)
    areas.append([Rect2(x,py,w,h-3),i])
   if mode!="phone":strip(x,v.y-54,"Enter  Potvrdiť     ·     Esc  Späť     ·     Tab  Prepínač"+("     ·     Del  Zmazať" if mode in ["save","load"] else ""))
   if confirm!="":strip(x,y+372,"Zmazať pozíciu?   Enter / Esc" if confirm=="delete" else "Prepísať pozíciu?   Enter / Esc")
- if timer>0:strip(edge,v.y-edge-198 if mode=="street" else 8,hint)
+ if timer>0:
+  var width=ceil(font.get_string_size(hint,HORIZONTAL_ALIGNMENT_LEFT,-1,15).x)+34
+  strip((v.x-width)*.5,edge+42 if mode=="street" else 8,hint)
 
 var drive=preload("drive.gd").new()
 var riding=false

@@ -7,7 +7,7 @@ var animator
 var shape=PhysicsShapeQueryParameters3D.new()
 var pos=Vector3(-6340,6.62,3)
 var route=[Vector2(-6340,3),Vector2(-2550,3)]
-var trace=JSON.parse_string(FileAccess.get_file_as_string("res://stride.json"))
+
 var travel=0.0
 var testing="--test" in OS.get_cmdline_user_args()
 var active=false
@@ -155,6 +155,7 @@ func _ready():
  add_child(model("Compass"))
  setup40()
  street46()
+ change66(0)
  stroll46(0.)
  var fixture=model("Sconce")
  add_child(fixture)
@@ -296,14 +297,20 @@ func check():
 var moving=false
 var facing=0.0
 const SIZE=1.75/1.9001
+var rest58=[]
 func pose(walking):
  root.position=pos
- var f=300+fmod(travel/SIZE,1.0)*24 if walking else 0.0
- var row=trace[int(f)]
- var x=lerpf(row[0],trace[int(f)+1][0],f-floor(f))
- animator.seek((f+1)/30.0,true)
+ if rest58.is_empty():
+  animator.seek(0.,true)
+  for i in rig38.get_bone_count():rest58.append(rig38.get_bone_pose(i))
+ var phase=fposmod(travel/SIZE,1.)
+ animator.seek((1.+phase*24.)/30.,true)
+ var weight=smoothstep(0.,1.,step_blend)
+ if weight<1.:
+  for i in rest58.size():
+   rig38.set_bone_pose(i,rest58[i].interpolate_with(rig38.get_bone_pose(i),weight))
  var rot=Basis(Vector3.UP,facing+PI/2).scaled(Vector3.ONE*SIZE)
- avatar.transform=Transform3D(rot,-(rot*Vector3(x,.002,row[2])))
+ avatar.transform=Transform3D(rot,-(rot*Vector3(0,.002,.14)))
  stair38()
  relaxed_arms44(walking)
  if abs(pos.x+1232.144)<1.07 and pos.z> -3120.96 and pos.z< -3120.09 and abs(pos.y-6.371)<.01:
@@ -318,6 +325,9 @@ func _input(e):
  if e is InputEventMouseButton:Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
  if e is InputEventKey and e.pressed and not e.echo:
   match e.keycode:
+   KEY_F8:
+    change66(shift66+1)
+    if hud:hud.notify("Skupina %d / 30"%[shift66+1])
    KEY_N:night(not dark)
    KEY_ESCAPE:Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
    KEY_T:
@@ -430,6 +440,8 @@ func lighting(env,sun):
  night(false)
 func night(value):
  dark=value
+ sky_env.ambient_light_sky_contribution=.55
+ sky_env.ambient_light_color=Color("#344260") if dark else Color("#cbd7e3")
  if root.has_node("PlayerFill"):root.get_node("PlayerFill").visible=dark
  solar.light_energy=.018 if dark else .83
  var sk=sky_env.sky.sky_material
@@ -657,11 +669,8 @@ func walk40(dt):
  waiting44=0.
  clock40=t
  walker40.position=next
- var f=300+fmod(u*9,1.)*24
- var p=trace[int(f)]
- var q=trace[int(f)+1]
- var origin=Vector3(lerpf(p[0],q[0],f-floor(f)),.002,lerpf(p[2],q[2],f-floor(f)))
- clip40.seek((f+1)/30.,true)
+ var origin=Vector3(0,.002,.14)
+ clip40.seek((1.+fmod(u*9,1.)*24.)/30.,true)
  var angle=PI*.5+PI*(smoothstep(7.2,8.,leg)+(0 if t<8 else 1))
  var rot=Basis(Vector3.UP,angle).scaled(Vector3.ONE*SIZE)
  officer40.transform=Transform3D(rot,-(rot*origin))
@@ -772,49 +781,113 @@ func direct44(bone,child,goal):
  rig38.set_bone_pose_rotation(bone,(parent.inverse()*turn*parent*rig38.get_bone_pose_rotation(bone)).normalized())
 
 var pedestrians=[]
+var strides66=JSON.parse_string(FileAccess.get_file_as_string("res://step66.json"))
+func stride66(row,delta_m,angle):
+ var spec=strides66[row[0].name]
+ var state=row[5]
+ var pivot=absf(angle_difference(state.get("heading",angle),angle))
+ state.heading=angle
+ state.distance=fposmod(state.get("distance",0.)+delta_m+pivot*.18,spec.cycle)
+ var i=clampi(spec.curve.bsearch(state.distance)-1,0,23)
+ var sub=inverse_lerp(spec.curve[i],spec.curve[i+1],state.distance)
+ row[1].seek((1.+i+sub)/30.,true)
+
 func street46():
  var front=model("Shopfronts")
  add_child(front)
  for obj in front.find_children("*","MeshInstance3D",true,false):
   obj.visibility_range_end=160.
- var palette=["#386660","#963f37","#59718b","#ac8449","#4e4346","#395443"]
- for i in palette.size():
-  var actor=officer40.duplicate()
-  add_child(actor)
-  for part in actor.find_children("*","MeshInstance3D",true,false):
-   if "hat" in part.name.to_lower():part.hide()
-   for k in part.mesh.get_surface_count():
-    var material=part.mesh.surface_get_material(k)
-    if material and "suit" in material.resource_name:
-     var cloth=material.duplicate()
-     cloth.albedo_texture=null
-     cloth.albedo_color=Color(palette[i])
-     cloth.roughness=.91
-     part.set_surface_override_material(k,cloth)
+ var people=JSON.parse_string(FileAccess.get_file_as_string("res://civilians.json"))
+ for i in people.size():
+  var person=people[i]
+  var actor=model(person.id)
+  var pivot=Node3D.new()
+  pivot.name=person.id
+  pivot.set_meta("catalog",person)
+  add_child(pivot)
+  pivot.add_child(actor)
   var anim=actor.find_children("*","AnimationPlayer",true,false)[0]
-  anim.play("Stride29")
+  for clip in anim.get_animation_list():
+   if clip.begins_with(person.id) and not "Body" in clip:
+    anim.play(clip)
+    break
   anim.pause()
-  var scale46=SIZE*(.94+.017*i)
-  var anchor=Vector3(-1244.46 if i%2==0 else -1256.42,4.28,-3122+[-38,-34,18,8,43,33][i])
-  pedestrians.append([actor,anim,anchor,scale46,float(i)*3.1])
+  var scale46=SIZE*(.94+.017*(i%6))
+  var anchor=Vector3(-1244.46 if i%2==0 else -1256.42,4.28,-3122+[-38,-34,18,8,43,33,-19,-14,0,53,-57,-54][i])
+  pedestrians.append([pivot,anim,anchor,scale46,float(i)*3.1,{"blocked":0.,"visual":actor}])
 func stroll46(dt):
+ visit66()
  for row in pedestrians:
   var actor=row[0]
   var anchor=row[2]
   var scale46=row[3]
   actor.visible=pos.distance_squared_to(anchor)<4900
   if not actor.visible:continue
-  var t=fposmod(row[4]+dt,24.)
-  var leg=fmod(t,12.)
-  var dist=minf(leg/11.,1.)*14.
-  var p=anchor+Vector3.BACK*(dist-7. if t<12. else 7.-dist)*scale46
-  if p.distance_to(pos)<.86 and p.distance_to(pos)<actor.global_position.distance_to(pos):continue
+  var state=row[5]
+  var current=float(row[4])
+  var t=fposmod(current+dt,24.)
+  var p=street_point(row,t)
+  var here=street_point(row,current)
+  var pivot_angle=0.
+  var approaching=p.distance_squared_to(pos)<here.distance_squared_to(pos)
+  if state.blocked>=.65 or (approaching and p.distance_squared_to(pos)<.86*.86):
+   # Complete a committed turn even if the player leaves during the pivot.
+   state.blocked+=dt
+   p=here
+   t=current
+   pivot_angle=PI*smoothstep(.65,1.45,state.blocked)
+   if state.blocked>=1.45:
+    # Mirror the walking phase to keep the feet at the same route coordinate.
+    t=fposmod(23.-current,24.)
+    state.blocked=0.
+    pivot_angle=0.
+  else:
+   state.blocked=0.
   row[4]=t
-  var f=300.+fmod(dist,1.)*24.
-  var a=trace[int(f)]
-  var b=trace[int(f)+1]
-  var origin=Vector3(lerpf(a[0],b[0],f-floor(f)),.002,lerpf(a[2],b[2],f-floor(f)))
-  row[1].seek((f+1.)/30.,true)
+  var leg=fmod(t,12.)
   var turn=PI*(-.5+smoothstep(11.,12.,leg)+(1 if t>=12. else 0))
-  var basis=Basis(Vector3.UP,turn).scaled(Vector3.ONE*scale46)
-  actor.transform=Transform3D(basis,p-basis*origin)
+  var basis=Basis(Vector3.UP,turn)*Basis.from_scale(state.body*scale46)
+  actor.position=p
+  stride66(row,p.distance_to(here)/(scale46*state.body.x),turn+pivot_angle)
+  actor.rotation.y=pivot_angle
+  state.visual.transform=Transform3D(basis,Vector3.ZERO)
+
+func street_point(row,phase:float)->Vector3:
+ var offset=minf(fmod(phase,12.)/11.,1.)*14.-7.
+ return row[2]+Vector3.BACK*offset*row[3]*(1. if phase<12. else -1.)
+
+var roster66=JSON.parse_string(FileAccess.get_file_as_string("res://roster.json"))
+var shift66=-1
+var visited66=false
+func wardrobe66(pivot,model_root,person):
+ pivot.set_meta("catalog",person)
+ var tint=Color("#"+person.farba)
+ var count=0
+ for obj in model_root.find_children("*","MeshInstance3D",true,false):
+  for i in obj.mesh.get_surface_count():
+   var original=obj.mesh.surface_get_material(i)
+   if not original or not "suit" in original.resource_name.to_lower():continue
+   var cloth=original.duplicate()
+   cloth.albedo_color=Color.WHITE.lerp(tint,.66)
+   cloth.roughness=.91
+   cloth.metallic=0.
+   obj.set_surface_override_material(i,cloth)
+   count+=1
+ pivot.set_meta("tinted",count)
+func change66(number):
+ shift66=posmod(number,30)
+ for i in pedestrians.size():
+  var row=pedestrians[i]
+  var base=int(row[0].name.right(3))-1
+  var original=roster66[base]
+  var person=roster66[(base+7*shift66)%210]
+  var body=Vector3(float(person.sirka)/float(original.sirka),float(person.vyska_faktor)/float(original.vyska_faktor),float(person.sirka)/float(original.sirka))
+  row[5].body=body
+  wardrobe66(row[0],row[5].visual,person)
+ wardrobe66(walker40,officer40,roster66[shift66*7+3])
+func visit66():
+ var d=pos.distance_to(Vector3(-1250,4.28,-3122))
+ if d<60.:visited66=true
+ if d>155. and visited66:
+  visited66=false
+  change66(shift66+1)

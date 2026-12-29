@@ -1,0 +1,20 @@
+config_version=5
+[application]
+config/name="Varšava • Prológ"
+run/main_scene="res://main.tscn"
+[rendering]
+lights_and_shadows/directional_shadow/size=1024
+renderer/rendering_method="gl_compatibility"
+[physics]
+3d/physics_engine="GodotPhysics3D"
+[display]
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/size/window_width_override=1280
+window/size/window_height_override=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+[threading]
+worker_pool/max_threads=2
+[editor]
+movie_writer/mjpeg_quality=0.94

@@ -1,0 +1,767 @@
+[
+  [
+    1,
+    "W001 Beretta M9",
+    "arsenal/W001_beretta_m9"
+  ],
+  [
+    1,
+    "W002 SIG Sauer P226",
+    "arsenal/W002_sig_sauer_p226"
+  ],
+  [
+    1,
+    "W003 M1911A1",
+    "arsenal/W003_m1911a1"
+  ],
+  [
+    1,
+    "W004 Walther PP",
+    "arsenal/W004_walther_pp"
+  ],
+  [
+    1,
+    "W005 Glock 17",
+    "arsenal/W005_glock_17"
+  ],
+  [
+    1,
+    "W006 Browning Hi-Power",
+    "arsenal/W006_browning_hi_power"
+  ],
+  [
+    1,
+    "W007 Makarov PM",
+    "arsenal/W007_makarov_pm"
+  ],
+  [
+    1,
+    "W008 MP-443 Grach",
+    "arsenal/W008_mp_443_grach"
+  ],
+  [
+    1,
+    "W009 H&K USP",
+    "arsenal/W009_h_k_usp"
+  ],
+  [
+    1,
+    "W010 Five-seveN",
+    "arsenal/W010_five_seven"
+  ],
+  [
+    1,
+    "W011 Desert Eagle",
+    "arsenal/W011_desert_eagle"
+  ],
+  [
+    1,
+    "W012 Walther P99",
+    "arsenal/W012_walther_p99"
+  ],
+  [
+    1,
+    "W013 Smith & Wesson 39",
+    "arsenal/W013_smith_wesson_39"
+  ],
+  [
+    1,
+    "W014 Norinco QSZ-92",
+    "arsenal/W014_norinco_qsz_92"
+  ],
+  [
+    1,
+    "W015 Colt Python",
+    "arsenal/W015_colt_python"
+  ],
+  [
+    1,
+    "W016 Taurus 44",
+    "arsenal/W016_taurus_44"
+  ],
+  [
+    1,
+    "W017 MP-412 REX",
+    "arsenal/W017_mp_412_rex"
+  ],
+  [
+    1,
+    "W018 Chiappa Rhino 40DS",
+    "arsenal/W018_chiappa_rhino_40ds"
+  ],
+  [
+    1,
+    "W019 Mateba 2006M",
+    "arsenal/W019_mateba_2006m"
+  ],
+  [
+    1,
+    "W020 Smith & Wesson Model 327",
+    "arsenal/W020_smith_wesson_model_327"
+  ],
+  [
+    4,
+    "W021 Mossberg 500",
+    "arsenal/W021_mossberg_500"
+  ],
+  [
+    4,
+    "W022 Benelli M4 Super 90",
+    "arsenal/W022_benelli_m4_super_90"
+  ],
+  [
+    4,
+    "W023 Remington 870",
+    "arsenal/W023_remington_870"
+  ],
+  [
+    4,
+    "W024 Ithaca 37",
+    "arsenal/W024_ithaca_37"
+  ],
+  [
+    4,
+    "W025 SPAS-12",
+    "arsenal/W025_spas_12"
+  ],
+  [
+    4,
+    "W026 Saiga 20K",
+    "arsenal/W026_saiga_20k"
+  ],
+  [
+    4,
+    "W027 KS-23",
+    "arsenal/W027_ks_23"
+  ],
+  [
+    4,
+    "W028 Kel-Tech KSG",
+    "arsenal/W028_kel_tech_ksg"
+  ],
+  [
+    4,
+    "W029 AA-12",
+    "arsenal/W029_aa_12"
+  ],
+  [
+    4,
+    "W030 Striker",
+    "arsenal/W030_striker"
+  ],
+  [
+    4,
+    "W031 TOZ-194",
+    "arsenal/W031_toz_194"
+  ],
+  [
+    4,
+    "W032 Winchester 1200",
+    "arsenal/W032_winchester_1200"
+  ],
+  [
+    4,
+    "W033 Hawk Type 97-2",
+    "arsenal/W033_hawk_type_97_2"
+  ],
+  [
+    4,
+    "W034 Remington 870MCS",
+    "arsenal/W034_remington_870mcs"
+  ],
+  [
+    4,
+    "W035 Pancor Jackhammer",
+    "arsenal/W035_pancor_jackhammer"
+  ],
+  [
+    4,
+    "W036 Mossberg 500 Tactical",
+    "arsenal/W036_mossberg_500_tactical"
+  ],
+  [
+    4,
+    "W037 MTs 225",
+    "arsenal/W037_mts_225"
+  ],
+  [
+    4,
+    "W038 H&K FABARM FP6",
+    "arsenal/W038_h_k_fabarm_fp6"
+  ],
+  [
+    4,
+    "W039 USAS-12",
+    "arsenal/W039_usas_12"
+  ],
+  [
+    4,
+    "W040 H&K 512",
+    "arsenal/W040_h_k_512"
+  ],
+  [
+    4,
+    "W041 Vepr-12",
+    "arsenal/W041_vepr_12"
+  ],
+  [
+    2,
+    "W042 H&K MP5",
+    "arsenal/W042_h_k_mp5"
+  ],
+  [
+    2,
+    "W043 H&K MP5K",
+    "arsenal/W043_h_k_mp5k"
+  ],
+  [
+    2,
+    "W044 H&K MP5SD",
+    "arsenal/W044_h_k_mp5sd"
+  ],
+  [
+    2,
+    "W045 H&K MP7",
+    "arsenal/W045_h_k_mp7"
+  ],
+  [
+    2,
+    "W046 Uzi",
+    "arsenal/W046_uzi"
+  ],
+  [
+    2,
+    "W047 MAC-10",
+    "arsenal/W047_mac_10"
+  ],
+  [
+    2,
+    "W048 Walther MPL",
+    "arsenal/W048_walther_mpl"
+  ],
+  [
+    2,
+    "W049 Izmash PP-19",
+    "arsenal/W049_izmash_pp_19"
+  ],
+  [
+    2,
+    "W050 TDI Vector",
+    "arsenal/W050_tdi_vector"
+  ],
+  [
+    2,
+    "W051 P90",
+    "arsenal/W051_p90"
+  ],
+  [
+    2,
+    "W052 H&K UMP 45",
+    "arsenal/W052_h_k_ump_45"
+  ],
+  [
+    2,
+    "W053 Brugger & Thomet MP9",
+    "arsenal/W053_brugger_thomet_mp9"
+  ],
+  [
+    2,
+    "W054 Skorpion SA Vz. 61",
+    "arsenal/W054_skorpion_sa_vz_61"
+  ],
+  [
+    2,
+    "W055 Intratec TEC-9",
+    "arsenal/W055_intratec_tec_9"
+  ],
+  [
+    2,
+    "W056 Beretta M12",
+    "arsenal/W056_beretta_m12"
+  ],
+  [
+    2,
+    "W057 PP-2000",
+    "arsenal/W057_pp_2000"
+  ],
+  [
+    2,
+    "W058 OTs-02 Kiparis",
+    "arsenal/W058_ots_02_kiparis"
+  ],
+  [
+    2,
+    "W059 CZ Scorpion Evo 3 A1",
+    "arsenal/W059_cz_scorpion_evo_3_a1"
+  ],
+  [
+    2,
+    "W060 H&K SMG2",
+    "arsenal/W060_h_k_smg2"
+  ],
+  [
+    2,
+    "W061 SIG-Sauer MPX SBR",
+    "arsenal/W061_sig_sauer_mpx_sbr"
+  ],
+  [
+    2,
+    "W062 M1A1 Thompson",
+    "arsenal/W062_m1a1_thompson"
+  ],
+  [
+    3,
+    "W063 M16",
+    "arsenal/W063_m16"
+  ],
+  [
+    3,
+    "W064 Colt M4A1",
+    "arsenal/W064_colt_m4a1"
+  ],
+  [
+    3,
+    "W065 M14",
+    "arsenal/W065_m14"
+  ],
+  [
+    3,
+    "W066 M14 EBR",
+    "arsenal/W066_m14_ebr"
+  ],
+  [
+    3,
+    "W067 M1A Scout Squad",
+    "arsenal/W067_m1a_scout_squad"
+  ],
+  [
+    3,
+    "W068 M1A SOCOM 16",
+    "arsenal/W068_m1a_socom_16"
+  ],
+  [
+    3,
+    "W069 Ohio Ordnance HCAR",
+    "arsenal/W069_ohio_ordnance_hcar"
+  ],
+  [
+    3,
+    "W070 Enfield L85A1",
+    "arsenal/W070_enfield_l85a1"
+  ],
+  [
+    3,
+    "W071 FAMAS",
+    "arsenal/W071_famas"
+  ],
+  [
+    3,
+    "W072 SIG 556",
+    "arsenal/W072_sig_556"
+  ],
+  [
+    3,
+    "W073 Remington ACR",
+    "arsenal/W073_remington_acr"
+  ],
+  [
+    3,
+    "W074 Remington R5 RGP",
+    "arsenal/W074_remington_r5_rgp"
+  ],
+  [
+    3,
+    "W075 H&K 416",
+    "arsenal/W075_h_k_416"
+  ],
+  [
+    3,
+    "W076 H&K G3",
+    "arsenal/W076_h_k_g3"
+  ],
+  [
+    3,
+    "W077 H&K G36K",
+    "arsenal/W077_h_k_g36k"
+  ],
+  [
+    3,
+    "W078 H&K G36C",
+    "arsenal/W078_h_k_g36c"
+  ],
+  [
+    3,
+    "W079 H&K XM8",
+    "arsenal/W079_h_k_xm8"
+  ],
+  [
+    3,
+    "W080 H&K XM29 OICW",
+    "arsenal/W080_h_k_xm29_oicw"
+  ],
+  [
+    3,
+    "W081 H&K G11",
+    "arsenal/W081_h_k_g11"
+  ],
+  [
+    3,
+    "W082 H&K SL8",
+    "arsenal/W082_h_k_sl8"
+  ],
+  [
+    3,
+    "W083 FN SCAR-L",
+    "arsenal/W083_fn_scar_l"
+  ],
+  [
+    3,
+    "W084 FN SCAR-H",
+    "arsenal/W084_fn_scar_h"
+  ],
+  [
+    3,
+    "W085 FN FAL",
+    "arsenal/W085_fn_fal"
+  ],
+  [
+    3,
+    "W086 FN F2000",
+    "arsenal/W086_fn_f2000"
+  ],
+  [
+    3,
+    "W087 Steyr AUG",
+    "arsenal/W087_steyr_aug"
+  ],
+  [
+    3,
+    "W088 SAR-21",
+    "arsenal/W088_sar_21"
+  ],
+  [
+    3,
+    "W089 AK-47",
+    "arsenal/W089_ak_47"
+  ],
+  [
+    3,
+    "W090 AK-74",
+    "arsenal/W090_ak_74"
+  ],
+  [
+    3,
+    "W091 AK-74M",
+    "arsenal/W091_ak_74m"
+  ],
+  [
+    3,
+    "W092 AKM",
+    "arsenal/W092_akm"
+  ],
+  [
+    3,
+    "W093 AKMSU",
+    "arsenal/W093_akmsu"
+  ],
+  [
+    3,
+    "W094 AN-94",
+    "arsenal/W094_an_94"
+  ],
+  [
+    3,
+    "W095 AEK-971",
+    "arsenal/W095_aek_971"
+  ],
+  [
+    3,
+    "W096 AK-12",
+    "arsenal/W096_ak_12"
+  ],
+  [
+    3,
+    "W097 KTR08",
+    "arsenal/W097_ktr08"
+  ],
+  [
+    3,
+    "W098 MSBS-5.56K Radon",
+    "arsenal/W098_msbs_5_56k_radon"
+  ],
+  [
+    3,
+    "W099 IMI Tavor TAR-21",
+    "arsenal/W099_imi_tavor_tar_21"
+  ],
+  [
+    3,
+    "W100 QBZ-03",
+    "arsenal/W100_qbz_03"
+  ],
+  [
+    3,
+    "W101 Howa Type 89",
+    "arsenal/W101_howa_type_89"
+  ],
+  [
+    3,
+    "W102 Galil ACE 52",
+    "arsenal/W102_galil_ace_52"
+  ],
+  [
+    3,
+    "W103 Norinco QBZ-97",
+    "arsenal/W103_norinco_qbz_97"
+  ],
+  [
+    3,
+    "W104 OA93",
+    "arsenal/W104_oa93"
+  ],
+  [
+    3,
+    "W105 PWS Diablo",
+    "arsenal/W105_pws_diablo"
+  ],
+  [
+    3,
+    "W106 CZ 805 BREN A1",
+    "arsenal/W106_cz_805_bren_a1"
+  ],
+  [
+    3,
+    "W107 Daewoo K2C",
+    "arsenal/W107_daewoo_k2c"
+  ],
+  [
+    3,
+    "W108 Q Honey Badger SBR",
+    "arsenal/W108_q_honey_badger_sbr"
+  ],
+  [
+    6,
+    "W109 M60",
+    "arsenal/W109_m60"
+  ],
+  [
+    6,
+    "W110 M249 SAW",
+    "arsenal/W110_m249_saw"
+  ],
+  [
+    6,
+    "W111 L86A1 LSW",
+    "arsenal/W111_l86a1_lsw"
+  ],
+  [
+    6,
+    "W112 PKM",
+    "arsenal/W112_pkm"
+  ],
+  [
+    6,
+    "W113 FN MAG",
+    "arsenal/W113_fn_mag"
+  ],
+  [
+    6,
+    "W114 RPD",
+    "arsenal/W114_rpd"
+  ],
+  [
+    6,
+    "W115 MG3",
+    "arsenal/W115_mg3"
+  ],
+  [
+    6,
+    "W116 H&K HK21",
+    "arsenal/W116_h_k_hk21"
+  ],
+  [
+    6,
+    "W117 IWI Negev",
+    "arsenal/W117_iwi_negev"
+  ],
+  [
+    6,
+    "W118 LSAT",
+    "arsenal/W118_lsat"
+  ],
+  [
+    6,
+    "W119 GE M134 Minigun",
+    "arsenal/W119_ge_m134_minigun"
+  ],
+  [
+    5,
+    "W120 M40A3",
+    "arsenal/W120_m40a3"
+  ],
+  [
+    5,
+    "W121 Barrett M82A1",
+    "arsenal/W121_barrett_m82a1"
+  ],
+  [
+    5,
+    "W122 SR-25",
+    "arsenal/W122_sr_25"
+  ],
+  [
+    5,
+    "W123 AI AS50",
+    "arsenal/W123_ai_as50"
+  ],
+  [
+    5,
+    "W124 AWP",
+    "arsenal/W124_awp"
+  ],
+  [
+    5,
+    "W125 Dragunov SVD",
+    "arsenal/W125_dragunov_svd"
+  ],
+  [
+    5,
+    "W126 M200 Intervention",
+    "arsenal/W126_m200_intervention"
+  ],
+  [
+    5,
+    "W127 H&K PSG-1",
+    "arsenal/W127_h_k_psg_1"
+  ],
+  [
+    5,
+    "W128 M21",
+    "arsenal/W128_m21"
+  ],
+  [
+    5,
+    "W129 Izhmash SV-98",
+    "arsenal/W129_izhmash_sv_98"
+  ],
+  [
+    5,
+    "W130 Remington M2010",
+    "arsenal/W130_remington_m2010"
+  ],
+  [
+    5,
+    "W131 VSS Vintorez",
+    "arsenal/W131_vss_vintorez"
+  ],
+  [
+    5,
+    "W132 McMillan M87R",
+    "arsenal/W132_mcmillan_m87r"
+  ],
+  [
+    6,
+    "W133 FGM-148 Javelin",
+    "arsenal/W133_fgm_148_javelin"
+  ],
+  [
+    6,
+    "W134 FIM-92 Stinger",
+    "arsenal/W134_fim_92_stinger"
+  ],
+  [
+    6,
+    "W135 M136 AT4",
+    "arsenal/W135_m136_at4"
+  ],
+  [
+    6,
+    "W136 Mk 152 Mod 0 SMAW",
+    "arsenal/W136_mk_152_mod_0_smaw"
+  ],
+  [
+    6,
+    "W137 RPG-7",
+    "arsenal/W137_rpg_7"
+  ],
+  [
+    6,
+    "W138 Carl Gustav",
+    "arsenal/W138_carl_gustav"
+  ],
+  [
+    6,
+    "W139 Panzerfaust 3",
+    "arsenal/W139_panzerfaust_3"
+  ],
+  [
+    6,
+    "W140 Armbrust RPG",
+    "arsenal/W140_armbrust_rpg"
+  ],
+  [
+    6,
+    "W141 Norinco QLB-06",
+    "arsenal/W141_norinco_qlb_06"
+  ],
+  [
+    6,
+    "W142 H&K XM25",
+    "arsenal/W142_h_k_xm25"
+  ],
+  [
+    6,
+    "W143 M79 Thumper",
+    "arsenal/W143_m79_thumper"
+  ],
+  [
+    6,
+    "W144 Milkor MGL",
+    "arsenal/W144_milkor_mgl"
+  ],
+  [
+    6,
+    "W145 RG-6",
+    "arsenal/W145_rg_6"
+  ],
+  [
+    6,
+    "W146 M203",
+    "arsenal/W146_m203"
+  ],
+  [
+    6,
+    "W147 GP30",
+    "arsenal/W147_gp30"
+  ],
+  [
+    7,
+    "W148 MK2 Grenade",
+    "arsenal/W148_mk2_grenade"
+  ],
+  [
+    7,
+    "W149 M18 Smoke Grenade",
+    "arsenal/W149_m18_smoke_grenade"
+  ],
+  [
+    7,
+    "W150 Flash Bang",
+    "arsenal/W150_flash_bang"
+  ],
+  [
+    7,
+    "W151 F1 Grenade",
+    "arsenal/W151_f1_grenade"
+  ],
+  [
+    7,
+    "W152 M61 Grenade",
+    "arsenal/W152_m61_grenade"
+  ],
+  [
+    7,
+    "W153 M67 Grenade",
+    "arsenal/W153_m67_grenade"
+  ]
+]

@@ -9,6 +9,8 @@ var variants=[0,0,0,0,0,0,0,0]
 var blend=0.
 var stride=0.
 var hand=-1
+var choices=[]
+var additions=JSON.parse_string(FileAccess.get_file_as_string("res://arsenal.json"))
 
 func setup(game):
  var library=game.model("Kit")
@@ -23,20 +25,34 @@ func setup(game):
   models.append(item)
   names.append(entry[1])
   if not groups.has(entry[2]):groups.append(entry[2])
+ for category in groups.size():
+  choices.append(range(category*10,category*10+10))
+ for entry in additions:
+  choices[int(entry[0])].push_front(names.size())
+  names.append(entry[1])
+  models.append(null)
 
 func option(category):
- return names[category*10+variants[category]]
+ return names[choices[category][variants[category]]]
 
 func update(game,dt,walking):
  var hud=game.hud
  var target=names.find(hud.equipped) if not hud.riding else -1
  if target!=current:
-  if current>=0:models[current].visible=false
+  if current>=index.size():
+   models[current].visible=false
+   models[current].queue_free()
+   models[current]=null
+  elif current>=0:models[current].visible=false
   current=target
   blend=0.
   if current>=0:
+   if current>=index.size():
+    models[current]=game.model(additions[current-index.size()][2])
+    game.add_child(models[current])
    models[current].visible=true
-   variants[current/10]=current%10
+   for category in choices.size():
+    if current in choices[category]:variants[category]=choices[category].find(current)
  stride=move_toward(stride,float(walking),dt*6)
  if current<0:return
  var obj=models[current]
@@ -54,7 +70,8 @@ var silhouettes=JSON.parse_string(FileAccess.get_file_as_string("res://icons.jso
 func draw_icon(canvas,slot,center,tint):
  var i=slot-2
  if i>=0 and i<8:
-  for path in silhouettes[10*i+variants[i]]:
+  var selected=choices[i][variants[i]]
+  for path in silhouettes[selected if selected<index.size() else 10*i]:
    var points=PackedVector2Array()
    for xy in path:points.append(center+Vector2(xy[0],xy[1]))
    canvas.draw_colored_polygon(points,tint)

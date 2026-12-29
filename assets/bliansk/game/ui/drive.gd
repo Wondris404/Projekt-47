@@ -20,6 +20,14 @@ func clear(game,p,basis,shape):
  var check=PhysicsShapeQueryParameters3D.new()
  check.shape=shape
  check.transform=Transform3D(basis,p)
+ for row in game.pedestrians:
+  var person=row[0]
+  if not person.is_visible_in_tree():continue
+  var local=basis.inverse()*(person.global_position+Vector3.UP*.9-p)
+  if absf(local.y)>1.75:continue
+  var extent=box.size*.5 if shape==box else Vector3.ZERO
+  var delta=Vector2(maxf(0.,absf(local.x)-extent.x),maxf(0.,absf(local.z)-extent.z))
+  if delta.length()<(.35 if shape==box else .67):return false
  if game.walker40.visible and p.distance_to(game.walker40.position+Vector3.UP)<(2.8 if shape==box else .7):return false
  return game.get_world_3d().direct_space_state.intersect_shape(check,1).is_empty()
 

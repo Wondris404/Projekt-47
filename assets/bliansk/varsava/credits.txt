@@ -1,0 +1,40 @@
+Freesound CC0 1.0 – zvukové efekty, MP3 náhľady
+https://freesound.org/people/EricSueiro/sounds/220814/
+https://freesound.org/people/Deganoth/sounds/165910/
+https://freesound.org/people/Nitromonkey101/sounds/689180/
+https://freesound.org/people/JohnsonBrandEditing/sounds/173945/
+https://freesound.org/people/IENBA/sounds/491405/
+https://freesound.org/people/TheWoodlandNomad/sounds/363092/
+https://freesound.org/people/IdkMrGarcia/sounds/446625/
+
+Etapa 54 • Błiańsk
+Postavy a odevy využívajú podklady MakeHuman/MPFB. Brat a predlaktia používajú Toigo wool pants, Toigo fisherman sweater, Toigo ankle boots male, Jujube newsboy cap a Short02. Rodičia vychádzajú z projektových postáv NPC_007 a NPC_012. Izba, domy, ruiny, električka a nové rekvizity pochádzajú z etáp 51 až 54.
+
+Etapa 61 • Running_Footsteps.wav – Nitromonkey101
+CC0 1.0 https://creativecommons.org/publicdomain/zero/1.0/
+Zdroj https://freesound.org/people/Nitromonkey101/sounds/689180/
+Použitý náhľad https://cdn.freesound.org/previews/689/689180_14915520-hq.mp3
+SHA-256 bc010fd85a355aeb10834727b3bcc9dd14e6299cea7a21b0ce3493e734b89190
+
+Etapa 62 • zvukové efekty, CC0 1.0
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Mechanická vonkajšia siréna. Moderná nahrávka, bez nároku na historickú autenticitu.
+https://freesound.org/people/guitarguy1985/sounds/87962/
+https://cdn.freesound.org/previews/87/87962_533680-hq.mp3
+sources SHA-256 d49eeb8c15311cbc78e765031fd5fa9d9078c67fa2c5d095852e1080b704460d
+game SHA-256 d49eeb8c15311cbc78e765031fd5fa9d9078c67fa2c5d095852e1080b704460d
+
+Syntetický vzdialený výbuch. Upravené basy, mono a doznenie.
+https://freesound.org/people/Johnnyfarmer/sounds/209769/
+https://cdn.freesound.org/previews/209/209769_2012390-hq.mp3
+sources SHA-256 b952c0324303b4b23b7d1b88164f91233bf8a69a62eb1b944857604eee817058
+game SHA-256 304bdc442f6dc6a2982e35d819375c96160a2cd9fb81607d119c8de7981b1b33
+
+Hlas chlapca. Úsek od 124,42 s, zrýchlenie na 120 %, mono a nábeh s doznením. Presný vek nie je uvedený.
+https://freesound.org/people/Hidiku/sounds/476898/
+https://cdn.freesound.org/previews/476/476898_10185542-hq.mp3
+sources SHA-256 0b2dde9fdf0116c5493efa4602a24698b8de4fc41171f3a7a82fc8e15e7e7938
+game SHA-256 617d3a40f2774bc573f81707b9f847eafe6d8c117479dcc7fe99af92d1380b28
+
+motor.wav • vlastná syntéza motora z etapy 57.
