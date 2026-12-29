@@ -27,6 +27,18 @@ func run(u) -> void:
 		if str(s.kind) == "military":
 			mid = str(s.id)
 	u._chk("ships_sell_mil", merr == "" and ShipSystem.sell_military(mid) == "" and ShipSystem.civil_count() == 1)
+	u._chk("ships_buy_two_mil", ShipSystem.buy("destroyer", false) == "" and ShipSystem.buy("destroyer", false) == "")
+	var first_mil = ""
+	for s in ShipSystem.fleet():
+		if str(s.kind) == "military":
+			first_mil = str(s.id)
+			break
+	ShipSystem.sell_military(first_mil)
+	ShipSystem.buy("destroyer", false)
+	var seen_ship_ids = {}
+	for s in ShipSystem.fleet():
+		seen_ship_ids[str(s.id)] = true
+	u._chk("ships_unique_ids_after_sell", seen_ship_ids.size() == ShipSystem.fleet().size())
 	u._chk("ships_civil_cap", preload("res://scripts/ui/atlas_traffic.gd").MAX_CIVIL_SHIPS == 32)
 	u._chk("ship_model_missing_fallback", ShipSystem.model_path("feeder") == "" and ShipSystem.model_path("handy_bulk") == "" and ShipSystem.model_path("general") == "" and ShipSystem.model_path("ssn") == "" and ShipSystem.model_path("ssbn") == "")
 	var model_rows = 0

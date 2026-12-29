@@ -332,36 +332,42 @@ func model_count(reg: Dictionary) -> int:
 func buy_helicopter() -> String:
 	if not active():
 		return "DLC nie je zapnuté."
+	var row = z()
+	_ensure(row)
 	var price = num("heli_price", 900000.0)
 	if float(GameState.player.cash) < price:
 		return "Helikoptéra stojí %s." % EconMath.eur(price)
 	GameState.player.cash = float(GameState.player.cash) - price
-	var id = "h%d" % (z().helicopters.size() + 1)
-	z().helicopters.append({"id": id, "lost": false})
+	var id = "h%d" % (row.helicopters.size() + 1)
+	row.helicopters.append({"id": id, "lost": false})
 	_news("Kúpená helikoptéra %s." % id)
 	return ""
 
 func buy_fighter() -> String:
 	if not active():
 		return "DLC nie je zapnuté."
+	var row = z()
+	_ensure(row)
 	var price = num("fighter_price", 2500000.0)
 	if float(GameState.player.cash) < price:
 		return "Stíhačka stojí %s." % EconMath.eur(price)
 	GameState.player.cash = float(GameState.player.cash) - price
-	z().fighters.append({"id": "f%d" % (z().fighters.size() + 1)})
+	row.fighters.append({"id": "f%d" % (row.fighters.size() + 1)})
 	_news("Kúpená stíhačka.")
 	return ""
 
 func toggle_evac(firm_id: String) -> String:
 	if not active():
 		return "DLC nie je zapnuté."
+	var row = z()
+	_ensure(row)
 	var firm = GameState.firm_by_id(firm_id)
 	if firm.is_empty():
 		return "Firma neexistuje."
 	var ind = str(firm.get("industry", ""))
 	if not ind in ["cargo_port", "airport", "airline", "shipyard", "logistics_hub"]:
 		return "Evakuačná zóna môže byť prístav, letisko alebo tvoja budova dopravy."
-	var ids: Array = z().evac
+	var ids: Array = row.evac
 	if firm_id in ids:
 		ids.erase(firm_id)
 		return "Označenie evakuácie zrušené."
@@ -382,6 +388,7 @@ func add_draw_point(world: Vector2, close_it: bool) -> String:
 	if not active():
 		return ""
 	var row = z()
+	_ensure(row)
 	var pts: Array = row.draw
 	if close_it or (pts.size() >= 3 and world.distance_to(Vector2(float(pts[0][0]), float(pts[0][1]))) < 1.2):
 		var msg = _close_zone(row)
@@ -419,6 +426,8 @@ func _close_zone(row: Dictionary) -> String:
 func city_safe(iso: String, city_name: String) -> String:
 	if not active():
 		return "DLC nie je zapnuté."
+	var row = z()
+	_ensure(row)
 	var why = can_zone(iso)
 	if why != "":
 		return why
@@ -435,8 +444,8 @@ func city_safe(iso: String, city_name: String) -> String:
 		return "Toto mesto nevlastníš. Kresli polygón, alebo ho vlastni firmou či celým štátom."
 	var p: Vector2 = city.pos
 	var r = float(city.get("r", 2.0))
-	z().zones.append({
-		"id": "sz%d" % (z().zones.size() + 1),
+	row.zones.append({
+		"id": "sz%d" % (row.zones.size() + 1),
 		"iso": iso,
 		"city": city_name,
 		"pts": [[p.x - r, p.y - r], [p.x + r, p.y - r], [p.x + r, p.y + r], [p.x - r, p.y + r]],
@@ -453,23 +462,25 @@ func city_safe(iso: String, city_name: String) -> String:
 func build_in_zone(kind: String) -> String:
 	if not active():
 		return "DLC nie je zapnuté."
-	if z().zones.is_empty():
+	var row = z()
+	_ensure(row)
+	if row.zones.is_empty():
 		return "Najprv nakresli safe zónu."
-	var zone: Dictionary = z().zones[z().zones.size() - 1]
+	var zone: Dictionary = row.zones[row.zones.size() - 1]
 	if not bool(zone.get("alive", true)):
 		return "Táto safe zóna padla."
-	var cost = 400000.0 * Difficulty.cost_mult()
-	if float(GameState.player.cash) < cost:
-		return "Stavba stojí %s." % EconMath.eur(cost)
-	GameState.player.cash = float(GameState.player.cash) - cost
 	var names = {
 		"nemocnica": "Nemocnica", "letisko": "Letisko pre evakuovaných", "karantena": "Karanténna zóna",
 		"baraky": "Baráky", "pristav": "Prístav", "zeleznica": "Železnica", "mur": "Múr",
 	}
 	if not names.has(kind):
 		return "Neznáma stavba."
-	z().buildings.append({
-		"id": "zb%d" % (z().buildings.size() + 1),
+	var cost = 400000.0 * Difficulty.cost_mult()
+	if float(GameState.player.cash) < cost:
+		return "Stavba stojí %s." % EconMath.eur(cost)
+	GameState.player.cash = float(GameState.player.cash) - cost
+	row.buildings.append({
+		"id": "zb%d" % (row.buildings.size() + 1),
 		"kind": kind,
 		"name": names[kind],
 		"level": 1,
@@ -503,7 +514,11 @@ func set_policy(iso: String, pol: String) -> String:
 		return "Politiku nákazy nastavíš len v štáte, ktorý vlastníš."
 	if not pol in ["exile", "kill", "ignore"]:
 		return "Neznáma voľba."
-	z().policy[iso] = pol
+	var row = z()
+	_ensure(row)
+	if pol == "exile" and row.helicopters.is_empty():
+		return "Na vyhnanstvo treba aspoň jednu helikoptéru."
+	row.policy[iso] = pol
 	var text = {
 		"exile": "Poslať helikoptérami do vyhnanstva: stojí peniaze a stroje, nákaza sa spomalí stredne.",
 		"kill": "Zabiť nakazených a podozrivých: nákaza sa spomalí silno, reputácia prudko klesne a hrozia sankcie.",
@@ -515,8 +530,6 @@ func set_policy(iso: String, pol: String) -> String:
 		if GameState.world.has("US"):
 			GeopoliticsSystem.security_council(iso)
 	elif pol == "exile":
-		if z().helicopters.is_empty():
-			return "Na vyhnanstvo treba aspoň jednu helikoptéru."
 		GameState.player.cash = maxf(0.0, float(GameState.player.cash) - 150000.0)
 	_news(text[pol])
 	return ""
@@ -813,6 +826,8 @@ func can_research(firm: Dictionary) -> bool:
 func start_vaccine(firm_id: String) -> String:
 	if not active():
 		return "DLC nie je zapnuté."
+	var row = z()
+	_ensure(row)
 	var firm = GameState.firm_by_id(firm_id)
 	if firm.is_empty():
 		return "Firma neexistuje."
@@ -823,7 +838,7 @@ func start_vaccine(firm_id: String) -> String:
 		return "Výskum stojí %s." % EconMath.eur(cost)
 	if str(firm.get("owner", "")) == "player":
 		GameState.player.cash = float(GameState.player.cash) - cost
-	var vac: Dictionary = z().vaccine
+	var vac: Dictionary = row.vaccine
 	vac["firm"] = firm_id
 	vac["name"] = str(firm.get("name", "laboratórium"))
 	vac["progress"] = float(vac.get("progress", 0.0))
@@ -831,7 +846,11 @@ func start_vaccine(firm_id: String) -> String:
 	return ""
 
 func boost_vaccine() -> String:
-	var vac: Dictionary = z().vaccine
+	if not active():
+		return "DLC nie je zapnuté."
+	var row = z()
+	_ensure(row)
+	var vac: Dictionary = row.vaccine
 	if str(vac.get("firm", "")) == "":
 		return "Najprv začni výskum."
 	var cost = num("vaccine_cost", 250000.0)
@@ -842,7 +861,11 @@ func boost_vaccine() -> String:
 	return "Výskum sa zrýchlil."
 
 func deploy_vaccine() -> String:
-	var vac: Dictionary = z().vaccine
+	if not active():
+		return "DLC nie je zapnuté."
+	var row = z()
+	_ensure(row)
+	var vac: Dictionary = row.vaccine
 	if not bool(vac.get("done", false)):
 		return "Vakcína ešte nie je hotová."
 	if bool(vac.get("deployed", false)):

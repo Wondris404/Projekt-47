@@ -13,6 +13,7 @@ func run(u) -> void:
 	_transport_index(u)
 	_atlas_cache(u)
 	_atlas_geometry(u)
+	_audit_system_guards(u)
 
 func _trade_ledger(u) -> void:
 	u._new()
@@ -330,3 +331,64 @@ func _reject_missing_cash(u) -> void:
 		if GameState.from_dict(good) != "":
 			valid = false
 	u._chk("audit_cash_present_v1_v2_v3_load", valid)
+
+func _audit_system_guards(u) -> void:
+	# 1. BankingSystem stock/bond input validation & per-ticker matching
+	u._new()
+	GameState.config.progression = false
+	GameState.player.cash = 1.0e8
+	GameState.found_firm("cafe", "Audit Banky", "SK")
+	var firm: Dictionary = GameState.player_firms()[-1]
+	firm.share_price = 100.0
+	var cash0 = float(GameState.player.cash)
+	u._chk("audit_buy_stock_rejects_nonpositive", BankingSystem.buy_stock(str(firm.id), -5) != "" and BankingSystem.buy_stock(str(firm.id), 0) != "" and is_equal_approx(float(GameState.player.cash), cash0))
+	u._chk("audit_sell_stock_rejects_nonpositive", BankingSystem.sell_stock(str(firm.id), -5) != "" and BankingSystem.sell_stock(str(firm.id), 0) != "" and is_equal_approx(float(GameState.player.cash), cash0))
+	u._chk("audit_issue_bond_rejects_nan", BankingSystem.issue_bond(NAN, 0.05, 5.0) != "" and BankingSystem.issue_bond(1000.0, NAN, 5.0) != "" and BankingSystem.issue_bond(1000.0, 0.05, NAN) != "" and is_equal_approx(float(GameState.player.cash), cash0))
+	u._chk("audit_issue_shares_rejects_nan", BankingSystem.issue_shares(str(firm.id), 10, NAN) != "" and is_equal_approx(float(GameState.player.cash), cash0))
+	GameState.stock_orders.clear()
+	u._chk("audit_stock_order_rejects_nan", not bool(BankingSystem.post_stock_order("bid", "AAA", NAN, 1.0).get("ok", true)) and not bool(BankingSystem.post_stock_order("bid", "AAA", 10.0, NAN).get("ok", true)))
+	BankingSystem.post_stock_order("bid", "AAA", 500.0, 1.0)
+	BankingSystem.post_stock_order("ask", "BBB", 10.0, 2.0)
+	var match_res = BankingSystem.post_stock_order("bid", "BBB", 12.0, 2.0)
+	u._chk("audit_stock_orders_match_per_ticker", int(match_res.get("filled", 0)) == 1 and int(GameState.player.stocks.get("BBB", 0)) == 2)
+
+	# 2. ZombieSystem Day-0 init, set_policy exile guard & build_in_zone unknown kind guard
+	GameState.new_game({
+		"loan": 0.0, "years": 5, "country": "SK", "scenario": "sandbox", "found": "",
+		"wars": false, "disasters": false, "hot": false, "seed": 47, "name": "Unit", "year": 2024,
+		"zombie_mode": true, "zombie_start_money": 0,
+	})
+	GameState.player.cash = 5.0e6
+	if not Empire.st().states.has("SK"):
+		Empire.st().states.append("SK")
+	var pol_err = ZombieSystem.set_policy("SK", "exile")
+	u._chk("audit_zombie_exile_no_leak", pol_err != "" and not ZombieSystem.z().get("policy", {}).has("SK"), pol_err)
+	var heli_err = ZombieSystem.buy_helicopter()
+	u._chk("audit_zombie_day0_buy_heli", heli_err == "" and ZombieSystem.z().helicopters.size() == 1, heli_err)
+	ZombieSystem.z().zones.append({"id": "sz_audit", "iso": "SK", "city": "", "pts": [[0, 0], [1, 0], [0, 1]], "alive": true})
+	var cash_before_bad_bld = float(GameState.player.cash)
+	var bld_err = ZombieSystem.build_in_zone("neznama_budova")
+	u._chk("audit_zombie_unknown_build_no_charge", bld_err != "" and is_equal_approx(float(GameState.player.cash), cash_before_bad_bld), bld_err)
+
+	# 3. ShipSystem & ArmsSystem unique IDs after removal
+	u._new()
+	GameState.player.cash = 5.0e9
+	ShipSystem.buy("destroyer", false)
+	ShipSystem.buy("destroyer", false)
+	var ship_first = str(ShipSystem.fleet()[0].id)
+	ShipSystem.sell_military(ship_first)
+	ShipSystem.buy("destroyer", false)
+	var ship_ids = {}
+	for s in ShipSystem.fleet():
+		ship_ids[str(s.id)] = true
+	u._chk("audit_ship_unique_ids", ship_ids.size() == ShipSystem.fleet().size())
+	GameState.firms.append({"id": "audit_arm", "owner": "player", "industry": "arms_plant", "country": "SK", "closed": false, "name": "Zbrojovka"})
+	ArmsSystem.buy_bp("kalas")
+	ArmsSystem.design("kalas", "A", 100000.0, 50.0, 70.0)
+	ArmsSystem.design("kalas", "B", 100000.0, 50.0, 70.0)
+	ArmsSystem.sell(str(ArmsSystem.designs()[0].id))
+	ArmsSystem.design("kalas", "C", 100000.0, 50.0, 70.0)
+	var arm_ids = {}
+	for d in ArmsSystem.designs():
+		arm_ids[str(d.id)] = true
+	u._chk("audit_arms_unique_ids", arm_ids.size() == ArmsSystem.designs().size())

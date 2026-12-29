@@ -73,6 +73,14 @@ func buy_bp(bp_id: String) -> String:
 	GameState.post_news("Kúpený blueprint %s." % str(row.get("name", bp_id)), "firmy")
 	return ""
 
+func _next_design_id() -> String:
+	var best = 0
+	for d in designs():
+		var did = str(d.get("id", ""))
+		if did.begins_with("d") and did.substr(1).is_valid_int():
+			best = maxi(best, int(did.substr(1)))
+	return "d%d" % (best + 1)
+
 func design(bp_id: String, name: String, price: float, power: float, quality: float) -> String:
 	var row = catalog.get(bp_id, {})
 	if row.is_empty():
@@ -85,7 +93,7 @@ func design(bp_id: String, name: String, price: float, power: float, quality: fl
 	if name.strip_edges() == "":
 		return "Návrh potrebuje názov."
 	designs().append({
-		"id": "d%d" % (designs().size() + 1),
+		"id": _next_design_id(),
 		"bp": bp_id,
 		"name": name.strip_edges(),
 		"kind": str(row.get("kind", "")),

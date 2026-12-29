@@ -17,3 +17,12 @@ func run(u) -> void:
 	var did = str(ArmsSystem.designs()[0].id)
 	u._chk("arms_sell", ArmsSystem.sell(did) == "" and float(GameState.player.cash) > cash and ArmsSystem.designs().is_empty())
 	u._chk("arms_mult_back", absf(ArmsSystem.arms_mult() - 1.0) < 0.0001)
+	ArmsSystem.design("kalas", "Puška A", 100000.0, 50.0, 70.0)
+	ArmsSystem.design("kalas", "Puška B", 100000.0, 50.0, 70.0)
+	var first_did = str(ArmsSystem.designs()[0].id)
+	ArmsSystem.sell(first_did)
+	ArmsSystem.design("kalas", "Puška C", 100000.0, 50.0, 70.0)
+	var seen_design_ids = {}
+	for d in ArmsSystem.designs():
+		seen_design_ids[str(d.id)] = true
+	u._chk("arms_unique_ids_after_sell", seen_design_ids.size() == ArmsSystem.designs().size())

@@ -48,6 +48,14 @@ func price_of(kind_id: String, yard: bool) -> float:
 	var p = float(spec(kind_id).get("price", 0.0))
 	return p * (0.72 if yard else 1.0)
 
+func _next_ship_id() -> String:
+	var best = 0
+	for s in fleet():
+		var sid = str(s.get("id", ""))
+		if sid.begins_with("s") and sid.substr(1).is_valid_int():
+			best = maxi(best, int(sid.substr(1)))
+	return "s%d" % (best + 1)
+
 func buy(kind_id: String, yard: bool) -> String:
 	var row = spec(kind_id)
 	if row.is_empty():
@@ -60,7 +68,7 @@ func buy(kind_id: String, yard: bool) -> String:
 	GameState.player.cash = float(GameState.player.cash) - price
 	var pair = _route(kind_id)
 	fleet().append({
-		"id": "s%d" % (fleet().size() + 1),
+		"id": _next_ship_id(),
 		"kind_id": kind_id,
 		"name": str(row.get("name", kind_id)),
 		"kind": str(row.get("kind", "general")),

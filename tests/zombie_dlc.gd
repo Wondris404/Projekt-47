@@ -55,6 +55,15 @@ func _bunkers(u) -> void:
 	})
 	GameState.player.cash = 20000000.0
 	GameState.selected_iso = "SK"
+	if not Empire.st().states.has("SK"):
+		Empire.st().states.append("SK")
+	var exile_err = ZombieSystem.set_policy("SK", "exile")
+	u._chk("zombie_exile_requires_heli_no_mutate", exile_err != "" and not ZombieSystem.z().get("policy", {}).has("SK"), exile_err)
+	Empire.st().states.erase("SK")
+	var day0_heli_err = ZombieSystem.buy_helicopter()
+	u._chk("zombie_day0_heli", day0_heli_err == "" and ZombieSystem.z().helicopters.size() == 1, day0_heli_err)
+	ZombieSystem.z().helicopters.clear()
+	GameState.player.cash = 20000000.0
 	var err = ZombieSystem.build_bunker()
 	var row = ZombieSystem.z()
 	var bunker: Dictionary = row.bunkers[0] if row.bunkers.size() > 0 else {}

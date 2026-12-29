@@ -344,7 +344,7 @@ func _bond_value(b: Dictionary) -> float:
 	return EconMath.cl(v, float(b.face) * 0.55, float(b.face) * 1.45)
 
 func issue_bond(face: float, coupon: float, years: float) -> String:
-	if face < 100.0 or coupon < 0.0 or years <= 0.0:
+	if EconMath.is_bad(face) or EconMath.is_bad(coupon) or EconMath.is_bad(years) or face < 100.0 or coupon < 0.0 or years <= 0.0:
 		return "Neplatná emisia."
 	GameState.player.cash = float(GameState.player.cash) + face
 	if not GameState.player.has("bonds"):
@@ -393,7 +393,7 @@ func issue_bond_ex(face: float, coupon: float, years: float) -> String:
 	return e
 
 func issue_shares(firm_id: String, qty: int, price: float) -> String:
-	if qty < 1 or price <= 0.0:
+	if qty < 1 or EconMath.is_bad(price) or price <= 0.0:
 		return "Neplatná emisia akcií."
 	var firm = GameState.firm_by_id(firm_id)
 	if firm.is_empty() or str(firm.get("owner", "")) != "player":
@@ -687,7 +687,7 @@ func ipo(firm_id: String) -> String:
 func post_stock_order(side: String, ticker: String, price: float, qty: float) -> Dictionary:
 	if side != "bid" and side != "ask":
 		return {"ok": false, "filled": 0, "open": open_stock_orders().size()}
-	if ticker == "" or price <= 0.0 or qty <= 0.0:
+	if ticker == "" or EconMath.is_bad(price) or EconMath.is_bad(qty) or price <= 0.0 or qty <= 0.0:
 		return {"ok": false, "filled": 0, "open": open_stock_orders().size()}
 	GameState.stock_orders.append({
 		"id": "s%d" % GameState.stock_orders.size(),
@@ -709,24 +709,40 @@ func open_stock_orders() -> Array:
 func _match_stock_orders() -> int:
 	var fills = 0
 	while true:
-		var bid = {}
-		var ask = {}
+		var best_bid: Dictionary = {}
+		var best_ask: Dictionary = {}
 		for row in GameState.stock_orders:
 			if float(row.get("qty", 0.0)) <= 0.0001:
 				continue
-			if str(row.get("side", "")) == "bid" and (bid.is_empty() or float(row.price) > float(bid.price)):
-				bid = row
-			if str(row.get("side", "")) == "ask" and (ask.is_empty() or float(row.price) < float(ask.price)):
-				ask = row
-		if bid.is_empty() or ask.is_empty():
+			var tk = str(row.get("ticker", ""))
+			if tk == "":
+				continue
+			if str(row.get("side", "")) == "bid":
+				if not best_bid.has(tk) or float(row.price) > float(best_bid[tk].price):
+					best_bid[tk] = row
+			elif str(row.get("side", "")) == "ask":
+				if not best_ask.has(tk) or float(row.price) < float(best_ask[tk].price):
+					best_ask[tk] = row
+		var bid = {}
+		var ask = {}
+		for tk in best_bid.keys():
+			if not best_ask.has(tk):
+				continue
+			var b: Dictionary = best_bid[tk]
+			var a: Dictionary = best_ask[tk]
+			if float(b.price) + 0.0001 < float(a.price):
+				continue
+			var q_try = min(float(b.qty), float(a.qty))
+			if float(GameState.player.cash) + 0.001 < float(a.price) * q_try:
+				continue
+			bid = b
+			ask = a
 			break
-		if str(bid.get("ticker", "")) != str(ask.get("ticker", "")) or float(bid.price) + 0.0001 < float(ask.price):
+		if bid.is_empty() or ask.is_empty():
 			break
 		var q = min(float(bid.qty), float(ask.qty))
 		var px = float(ask.price)
 		var cost = px * q
-		if float(GameState.player.cash) + 0.001 < cost:
-			break
 		var ticker = str(ask.get("ticker", ""))
 		GameState.player.cash = float(GameState.player.cash) - cost
 		GameState.player.stocks[ticker] = int(GameState.player.stocks.get(ticker, 0)) + int(round(q))
@@ -736,6 +752,8 @@ func _match_stock_orders() -> int:
 	return fills
 
 func buy_stock(firm_id: String, shares: int) -> String:
+	if shares <= 0:
+		return "Zlé množstvo."
 	var firm = GameState.firm_by_id(firm_id)
 	if firm.is_empty():
 		return "Firma neexistuje."
@@ -750,6 +768,8 @@ func buy_stock(firm_id: String, shares: int) -> String:
 
 # DEAD: bez volajuceho (etapa 0: nezmazane, len oznacene)
 func sell_stock(firm_id: String, shares: int) -> String:
+	if shares <= 0:
+		return "Zlé množstvo."
 	var owned = int(GameState.player.stocks.get(firm_id, 0))
 	if shares > owned:
 		return "Nemáš toľko akcií."
